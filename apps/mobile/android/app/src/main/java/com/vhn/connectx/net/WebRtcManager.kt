@@ -61,6 +61,10 @@ class WebRtcManager(
     private val gatheredCandidateTypes = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     private var audioManager: AudioManager? = null
+    var isFrontCamera: Boolean = true
+        private set
+    var isSpeakerEnabled: Boolean = true
+        private set
 
     init {
         initPeerConnectionFactory()
@@ -159,6 +163,7 @@ class WebRtcManager(
         } catch (e: Exception) {
             Log.w(TAG, "localRenderer already initialized: ${e.message}")
         }
+        isFrontCamera = isFront
         localRenderer.setMirror(isFront)
 
         cameraCapturer = createCameraCapturer(isFront)
@@ -471,10 +476,83 @@ class WebRtcManager(
     }
 
     /**
-     * Bật/Tắt Camera
+     * Bật/Tắt Camera (hỗ trợ bật camera ngay cả khi bắt đầu bằng cuộc gọi thoại)
      */
-    fun toggleCamera(enabled: Boolean) {
+    fun toggleCamera(enabled: Boolean, localRenderer: SurfaceViewRenderer? = null) {
+        if (enabled && cameraCapturer == null && localRenderer != null) {
+            startCamera(localRenderer, isFrontCamera)
+            localVideoTrack?.let { track ->
+                val videoSender = localVideoSender
+                    ?: peerConnection?.senders?.find { it.track()?.kind() == "video" }
+                    ?: peerConnection?.transceivers?.find { it.mediaType == MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO }?.sender
+                if (videoSender != null) {
+                    videoSender.setTrack(track, false)
+                } else if (peerConnection != null) {
+                    localVideoSender = peerConnection?.addTrack(track, listOf("connectx_stream"))
+                    createAndSendOffer()
+                }
+                Unit
+            }
+            return
+        }
         localVideoTrack?.setEnabled(enabled)
+    }
+
+    /**
+     * Đổi Camera trước / sau (như Zalo / Messenger)
+     */
+    fun switchCamera(localRenderer: SurfaceViewRenderer, onResult: ((Boolean) -> Unit)? = null) {
+        val camCapturer = cameraCapturer as? CameraVideoCapturer
+        if (camCapturer == null) {
+            Log.w(TAG, "switchCamera ignored: cameraCapturer is not active")
+            onResult?.invoke(isFrontCamera)
+            return
+        }
+        camCapturer.switchCamera(object : CameraVideoCapturer.CameraSwitchHandler {
+            override fun onCameraSwitchDone(isFrontCameraNow: Boolean) {
+                isFrontCamera = isFrontCameraNow
+                try {
+                    localRenderer.setMirror(isFrontCameraNow)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Error setting mirror after camera switch: ${e.message}")
+                }
+                Log.i(TAG, "Camera switched: isFront=$isFrontCameraNow")
+                onResult?.invoke(isFrontCameraNow)
+            }
+
+            override fun onCameraSwitchError(errorDescription: String?) {
+                Log.e(TAG, "switchCamera failed: $errorDescription")
+                onResult?.invoke(isFrontCamera)
+            }
+        })
+    }
+
+    /**
+     * Chuyển đổi Loa ngoài / Loa trong (hỗ trợ Android 12+ CommunicationDevice & API cũ)
+     */
+    fun setSpeakerphoneOn(enabled: Boolean) {
+        isSpeakerEnabled = enabled
+        val am = audioManager ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val targetType = if (enabled) {
+                    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                } else {
+                    AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+                }
+                val targetDevice = am.availableCommunicationDevices.firstOrNull { it.type == targetType }
+                if (targetDevice != null) {
+                    am.setCommunicationDevice(targetDevice)
+                } else if (!enabled) {
+                    am.clearCommunicationDevice()
+                }
+            }
+            @Suppress("DEPRECATION")
+            am.isSpeakerphoneOn = enabled
+            Log.i(TAG, "Speakerphone set to: $enabled")
+        } catch (e: Exception) {
+            Log.w(TAG, "Error toggling speakerphone: ${e.message}")
+        }
     }
 
     /**
