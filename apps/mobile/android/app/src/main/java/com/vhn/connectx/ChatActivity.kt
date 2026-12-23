@@ -35,6 +35,7 @@ import com.vhn.connectx.model.CallHistoryItem
 import com.vhn.connectx.model.Message
 import com.vhn.connectx.model.SessionManager
 import com.vhn.connectx.net.ApiClient
+import com.vhn.connectx.ui.UiAppearanceHelper
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -89,6 +90,10 @@ class ChatActivity : AppCompatActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(UiAppearanceHelper.wrapContextWithFontScale(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_chat)
@@ -141,7 +146,7 @@ class ChatActivity : AppCompatActivity() {
                     appDataStore.addContact(realUser)
                     runOnUiThread {
                         tvChatContactName.text = contactTitle
-                        tvChatAvatar.text = contactTitle.take(1).uppercase()
+                        UiAppearanceHelper.applyAvatarStyle(tvChatAvatar, contactTitle)
                     }
                 }
             }
@@ -208,7 +213,7 @@ class ChatActivity : AppCompatActivity() {
         btnSearchClose = findViewById(R.id.btnSearchClose)
 
         tvChatContactName.text = contactTitle
-        tvChatAvatar.text = contactTitle.ifBlank { "U" }.take(1).uppercase()
+        UiAppearanceHelper.applyAvatarStyle(tvChatAvatar, contactTitle)
 
         btnBack.setOnClickListener { finish() }
 
@@ -537,17 +542,17 @@ class ChatActivity : AppCompatActivity() {
         for ((index, category) in categories.withIndex()) {
             val tabView = TextView(this).apply {
                 text = "${category.icon} ${category.title.split(" ").first()}"
-                textSize = 13f
+                textSize = 14f
                 setPadding(28, 16, 28, 16)
                 setTextColor(if (index == 0) getColor(R.color.colorPrimary) else getColor(R.color.text_muted))
-                setBackgroundResource(if (index == 0) R.drawable.bg_card_secondary else android.R.color.transparent)
+                setBackgroundResource(if (index == 0) R.drawable.bg_pill_soft else android.R.color.transparent)
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
                     for ((i, v) in categoryViews.withIndex()) {
                         if (i == index) {
                             v.setTextColor(getColor(R.color.colorPrimary))
-                            v.setBackgroundResource(R.drawable.bg_card_secondary)
+                            v.setBackgroundResource(R.drawable.bg_pill_soft)
                         } else {
                             v.setTextColor(getColor(R.color.text_muted))
                             v.setBackgroundResource(android.R.color.transparent)
@@ -607,7 +612,7 @@ class ChatActivity : AppCompatActivity() {
 
         // Setup Header Data
         tvOptionName.text = contactTitle
-        tvOptionAvatar.text = contactTitle.ifBlank { "U" }.take(1).uppercase()
+        UiAppearanceHelper.applyAvatarStyle(tvOptionAvatar, contactTitle)
         tvOptionEmail.text = contactEmail.ifBlank { "Tài khoản nội bộ" }
 
         val currentNickname = appDataStore.getNickname(contactEmail)

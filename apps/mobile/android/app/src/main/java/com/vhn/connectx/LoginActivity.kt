@@ -1,9 +1,12 @@
 package com.vhn.connectx
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.text.InputType
 import android.view.View
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -19,6 +22,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.vhn.connectx.model.SessionManager
 import com.vhn.connectx.model.User
 import com.vhn.connectx.net.ApiClient
+import com.vhn.connectx.ui.UiAppearanceHelper
 import com.vhn.connectx.update.UpdateManager
 
 class LoginActivity : AppCompatActivity() {
@@ -35,11 +39,17 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var btnGoogleSignIn: MaterialButton
     private lateinit var etEmail: EditText
     private lateinit var etPassword: EditText
+    private lateinit var btnTogglePassword: ImageButton
     private lateinit var btnEmailSignIn: MaterialButton
     private lateinit var btnRegisterEmail: MaterialButton
+    private var isPasswordVisible = false
 
     private lateinit var tvStatus: TextView
     private lateinit var pbLoading: ProgressBar
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(UiAppearanceHelper.wrapContextWithFontScale(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,11 +75,26 @@ class LoginActivity : AppCompatActivity() {
         btnGoogleSignIn = findViewById(R.id.btnGoogleSignIn)
         etEmail = findViewById(R.id.etEmail)
         etPassword = findViewById(R.id.etPassword)
+        btnTogglePassword = findViewById(R.id.btnTogglePassword)
         btnEmailSignIn = findViewById(R.id.btnEmailSignIn)
         btnRegisterEmail = findViewById(R.id.btnRegisterEmail)
 
         tvStatus = findViewById(R.id.tvLoginStatus)
         pbLoading = findViewById(R.id.pbLoginLoading)
+
+        btnTogglePassword.setOnClickListener {
+            isPasswordVisible = !isPasswordVisible
+            val selection = etPassword.selectionEnd.coerceAtLeast(0)
+            etPassword.inputType = if (isPasswordVisible) {
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            } else {
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+            etPassword.setSelection(selection.coerceAtMost(etPassword.text.length))
+            btnTogglePassword.setImageResource(
+                if (isPasswordVisible) R.drawable.ic_visibility_off else R.drawable.ic_visibility
+            )
+        }
 
         auth = FirebaseAuth.getInstance()
     }

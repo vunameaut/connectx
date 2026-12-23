@@ -3,43 +3,43 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/bg_bottom_sheet"
     android:orientation="vertical"
-    android:background="@drawable/bg_card_rounded"
-    android:padding="20dp">
+    android:paddingHorizontal="20dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="24dp">
 
-    <!-- Drag Handle -->
     <View
-        android:layout_width="40dp"
-        android:layout_height="4dp"
+        android:layout_width="44dp"
+        android:layout_height="5dp"
         android:layout_gravity="center_horizontal"
-        android:background="@drawable/bg_badge"
-        android:alpha="0.6"
-        android:layout_marginBottom="16dp" />
+        android:layout_marginBottom="18dp"
+        android:background="@drawable/bg_sheet_handle" />
 
     <!-- Contact Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
         <TextView
             android:id="@+id/tvDetailAvatar"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:background="@drawable/bg_card_secondary"
+            android:layout_width="58dp"
+            android:layout_height="58dp"
+            android:background="@drawable/bg_avatar_circle_dynamic"
+            android:gravity="center"
             android:text="U"
             android:textColor="@color/white"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            android:gravity="center" />
+            android:textSize="24sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
             android:layout_weight="1"
-            android:orientation="vertical"
-            android:layout_marginStart="14dp">
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/tvDetailContactName"
@@ -47,64 +47,66 @@
                 android:layout_height="wrap_content"
                 android:text="Tên liên hệ"
                 android:textColor="@color/text_primary"
-                android:textSize="18sp"
+                android:textSize="19sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvDetailContactEmail"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
                 android:text="email@example.com"
-                android:textColor="@color/text_muted"
-                android:textSize="12sp"
-                android:layout_marginTop="2dp" />
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
         </LinearLayout>
 
         <ImageView
             android:id="@+id/btnDetailClose"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:padding="6dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_icon_circle_neutral"
+            android:contentDescription="Đóng"
+            android:padding="10dp"
             android:src="@drawable/ic_close"
-            app:tint="@color/text_muted"
-            android:contentDescription="Đóng" />
+            app:tint="@color/text_primary" />
     </LinearLayout>
 
-    <!-- Quick Actions Row -->
+    <!-- Quick Actions Row (Fixed high-contrast icons) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
+        android:layout_marginTop="18dp"
+        android:layout_marginBottom="18dp"
         android:gravity="center"
-        android:layout_marginTop="16dp"
-        android:layout_marginBottom="16dp">
+        android:orientation="horizontal">
 
-        <!-- Call Voice Button -->
         <LinearLayout
             android:id="@+id/btnDetailCallVoice"
             android:layout_width="0dp"
-            android:layout_height="42dp"
+            android:layout_height="46dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_card_secondary"
-            android:orientation="horizontal"
-            android:gravity="center"
+            android:background="@drawable/bg_pill_green"
             android:clickable="true"
-            android:focusable="true">
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="6dp">
 
             <ImageView
                 android:layout_width="18dp"
                 android:layout_height="18dp"
+                android:contentDescription="@null"
                 android:src="@drawable/ic_calls"
                 app:tint="@color/call_green" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="5dp"
+                android:maxLines="1"
                 android:text="Gọi thoại"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"
+                android:textColor="@color/call_green"
+                android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -112,31 +114,33 @@
             android:layout_width="8dp"
             android:layout_height="1dp" />
 
-        <!-- Call Video Button -->
         <LinearLayout
             android:id="@+id/btnDetailCallVideo"
             android:layout_width="0dp"
-            android:layout_height="42dp"
+            android:layout_height="46dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_card_secondary"
-            android:orientation="horizontal"
-            android:gravity="center"
+            android:background="@drawable/bg_pill_soft"
             android:clickable="true"
-            android:focusable="true">
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="6dp">
 
             <ImageView
                 android:layout_width="18dp"
                 android:layout_height="18dp"
+                android:contentDescription="@null"
                 android:src="@drawable/ic_videocall"
-                app:tint="@color/colorPrimaryLight" />
+                app:tint="@color/colorPrimary" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="5dp"
+                android:maxLines="1"
                 android:text="Gọi video"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"
+                android:textColor="@color/colorPrimary"
+                android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -144,48 +148,47 @@
             android:layout_width="8dp"
             android:layout_height="1dp" />
 
-        <!-- Chat Button -->
         <LinearLayout
             android:id="@+id/btnDetailChat"
             android:layout_width="0dp"
-            android:layout_height="42dp"
+            android:layout_height="46dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_card_secondary"
-            android:orientation="horizontal"
-            android:gravity="center"
+            android:background="@drawable/bg_pill_neutral"
             android:clickable="true"
-            android:focusable="true">
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="6dp">
 
             <ImageView
                 android:layout_width="18dp"
                 android:layout_height="18dp"
+                android:contentDescription="@null"
                 android:src="@drawable/ic_chat"
-                app:tint="@color/white" />
+                app:tint="@color/text_primary" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="5dp"
+                android:maxLines="1"
                 android:text="Nhắn tin"
                 android:textColor="@color/text_primary"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- History Timeline Header -->
     <TextView
         android:id="@+id/tvDetailHistoryTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="LỊCH SỬ GỌI ĐIỆN VỚI NGƯỜI NÀY"
+        android:layout_marginBottom="8dp"
+        android:text="LỊCH SỬ GỌI ĐIỆN"
         android:textColor="@color/text_muted"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.08"
-        android:layout_marginBottom="8dp" />
+        android:textSize="13sp"
+        android:textStyle="bold" />
 
-    <!-- Calls List -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvDetailCallList"
         android:layout_width="match_parent"

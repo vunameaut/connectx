@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.vhn.connectx.R
 import com.vhn.connectx.model.CallHistoryItem
 import com.vhn.connectx.model.GroupedCallHistory
+import com.vhn.connectx.ui.UiAppearanceHelper
 
 class CallHistoryAdapter(
     private var items: List<GroupedCallHistory>,
@@ -21,6 +22,7 @@ class CallHistoryAdapter(
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvAvatar: TextView = view.findViewById(R.id.tvHistoryAvatar)
+        val ivHistoryBadge: ImageView = view.findViewById(R.id.ivHistoryBadge)
         val tvName: TextView = view.findViewById(R.id.tvHistoryName)
         val tvCallCountBadge: TextView = view.findViewById(R.id.tvCallCountBadge)
         val tvDetail: TextView = view.findViewById(R.id.tvHistoryDetail)
@@ -39,7 +41,7 @@ class CallHistoryAdapter(
         val latest = group.latestCall
         val context = holder.itemView.context
 
-        holder.tvAvatar.text = group.contactName.ifBlank { "U" }.take(1).uppercase()
+        UiAppearanceHelper.applyAvatarStyle(holder.tvAvatar, group.contactName)
         holder.tvName.text = group.contactName
 
         // Group Call Count Badge
@@ -52,16 +54,25 @@ class CallHistoryAdapter(
 
         // Call status & icon representation
         val redColor = ContextCompat.getColor(context, R.color.call_red)
-        val orangeColor = Color.parseColor("#F97316")
+        val orangeColor = Color.parseColor("#D97706")
         val greenColor = ContextCompat.getColor(context, R.color.status_online)
         val blueColor = ContextCompat.getColor(context, R.color.colorPrimary)
         val textPrimary = ContextCompat.getColor(context, R.color.text_primary)
-        val textMuted = ContextCompat.getColor(context, R.color.text_muted)
+        val textSecondary = ContextCompat.getColor(context, R.color.text_secondary)
+
+        val isVideo = latest.isVideo
+        holder.ivHistoryBadge.setImageResource(if (isVideo) R.drawable.ic_videocall else R.drawable.ic_calls)
+        holder.btnRedial.setImageResource(if (isVideo) R.drawable.ic_videocall else R.drawable.ic_calls)
+        holder.btnRedial.setBackgroundResource(
+            if (isVideo) R.drawable.bg_icon_circle_blue else R.drawable.bg_icon_circle_green
+        )
+        holder.btnRedial.imageTintList = ColorStateList.valueOf(if (isVideo) blueColor else greenColor)
 
         when (latest.status) {
             "MISSED" -> {
                 holder.ivCallTypeIcon.setImageResource(R.drawable.ic_phone_missed)
                 holder.ivCallTypeIcon.imageTintList = ColorStateList.valueOf(redColor)
+                holder.ivHistoryBadge.imageTintList = ColorStateList.valueOf(redColor)
                 holder.tvName.setTextColor(redColor)
                 holder.tvDetail.text = "Cuộc gọi nhỡ • ${latest.timestamp}"
                 holder.tvDetail.setTextColor(redColor)
@@ -69,46 +80,41 @@ class CallHistoryAdapter(
             "UNREACHABLE" -> {
                 holder.ivCallTypeIcon.setImageResource(R.drawable.ic_phone_missed)
                 holder.ivCallTypeIcon.imageTintList = ColorStateList.valueOf(orangeColor)
+                holder.ivHistoryBadge.imageTintList = ColorStateList.valueOf(orangeColor)
                 holder.tvName.setTextColor(textPrimary)
-                holder.tvDetail.text = "Không thể kết nối • ${latest.timestamp}"
-                holder.tvDetail.setTextColor(textMuted)
+                holder.tvDetail.text = "Không liên lạc được • ${latest.timestamp}"
+                holder.tvDetail.setTextColor(textSecondary)
             }
             "DECLINED" -> {
                 holder.ivCallTypeIcon.setImageResource(R.drawable.ic_phone_missed)
                 holder.ivCallTypeIcon.imageTintList = ColorStateList.valueOf(redColor)
+                holder.ivHistoryBadge.imageTintList = ColorStateList.valueOf(redColor)
                 holder.tvName.setTextColor(textPrimary)
-                holder.tvDetail.text = "Đối phương bận/từ chối • ${latest.timestamp}"
-                holder.tvDetail.setTextColor(textMuted)
+                holder.tvDetail.text = "Bận / Đã từ chối • ${latest.timestamp}"
+                holder.tvDetail.setTextColor(textSecondary)
             }
             else -> {
-                // Connected / Standard call
                 holder.tvName.setTextColor(textPrimary)
-                holder.tvDetail.setTextColor(textMuted)
+                holder.tvDetail.setTextColor(textSecondary)
 
                 val dirText = if (latest.isIncoming) "đến" else "đi"
-                val typeText = if (latest.isVideo) "video" else "thoại"
+                val typeText = if (isVideo) "video" else "thoại"
                 val durationText = if (latest.durationSeconds > 0) {
                     val m = latest.durationSeconds / 60
                     val s = latest.durationSeconds % 60
                     " (${String.format("%02d:%02d", m, s)})"
                 } else ""
 
-                if (latest.isVideo) {
-                    holder.ivCallTypeIcon.setImageResource(R.drawable.ic_videocall)
-                    holder.ivCallTypeIcon.imageTintList = ColorStateList.valueOf(blueColor)
-                } else {
-                    holder.ivCallTypeIcon.setImageResource(R.drawable.ic_calls)
-                    holder.ivCallTypeIcon.imageTintList = ColorStateList.valueOf(if (latest.isIncoming) greenColor else blueColor)
-                }
+                val accentColor = if (isVideo) blueColor else if (latest.isIncoming) greenColor else blueColor
+                holder.ivCallTypeIcon.setImageResource(if (isVideo) R.drawable.ic_videocall else R.drawable.ic_calls)
+                holder.ivCallTypeIcon.imageTintList = ColorStateList.valueOf(accentColor)
+                holder.ivHistoryBadge.imageTintList = ColorStateList.valueOf(accentColor)
                 holder.tvDetail.text = "Gọi $typeText $dirText$durationText • ${latest.timestamp}"
             }
         }
 
-        // Click row or info button to view detailed grouped history
         holder.itemView.setOnClickListener { onItemClick(group) }
         holder.btnViewCallDetails.setOnClickListener { onItemClick(group) }
-
-        // Redial button directly calls latest call type
         holder.btnRedial.setOnClickListener { onRedial(latest) }
     }
 

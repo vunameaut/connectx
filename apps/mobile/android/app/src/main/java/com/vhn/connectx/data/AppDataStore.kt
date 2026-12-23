@@ -26,6 +26,10 @@ class AppDataStore(context: Context) {
         private const val KEY_SERVER_API_HOST = "key_server_api_host"
         private const val KEY_NICKNAMES = "key_contact_nicknames"
         private const val KEY_MUTED_CHATS = "key_muted_chats"
+        const val KEY_FONT_SCALE_MODE = "key_font_scale_mode"
+        const val FONT_MODE_NORMAL = 0
+        const val FONT_MODE_LARGE = 1
+        const val FONT_MODE_EXTRA_LARGE = 2
 
         @Volatile
         private var instance: AppDataStore? = null
@@ -420,4 +424,9 @@ class AppDataStore(context: Context) {
             prefs.edit().putInt(KEY_THEME_MODE, value).apply()
             AppCompatDelegate.setDefaultNightMode(value)
         }
+
+    // --- FONT SCALE PREFERENCE (All-Ages Readability) ---
+    var fontScaleMode: Int
+        get() = prefs.getInt(KEY_FONT_SCALE_MODE, FONT_MODE_NORMAL)
+        set(value) = prefs.edit().putInt(KEY_FONT_SCALE_MODE, value).apply()
 }

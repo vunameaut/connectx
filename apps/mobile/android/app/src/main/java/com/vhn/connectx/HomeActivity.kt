@@ -41,6 +41,7 @@ import com.vhn.connectx.model.FriendRequest
 import com.vhn.connectx.model.SessionManager
 import com.vhn.connectx.model.User
 import com.vhn.connectx.net.ApiClient
+import com.vhn.connectx.ui.UiAppearanceHelper
 import com.vhn.connectx.update.UpdateManager
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -54,7 +55,7 @@ class HomeActivity : AppCompatActivity() {
     // Views
     private lateinit var tvHeaderTitle: TextView
     private lateinit var btnSearch: ImageView
-    private lateinit var btnAddAction: ImageView
+    private lateinit var btnAddAction: View
 
     // Search bar elements
     private lateinit var layoutHomeSearch: LinearLayout
@@ -112,6 +113,8 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var tvProfileLargeAvatar: TextView
     private lateinit var tvProfileStatusTag: TextView
     private lateinit var btnEditProfile: MaterialButton
+    private lateinit var btnFontScale: LinearLayout
+    private lateinit var tvCurrentFontScaleLabel: TextView
     private lateinit var btnToggleTheme: LinearLayout
     private lateinit var tvCurrentThemeLabel: TextView
     private lateinit var btnNotificationSettings: LinearLayout
@@ -122,6 +125,7 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var btnSystemPermissions: LinearLayout
     private lateinit var btnRealmeBatteryGuide: LinearLayout
     private lateinit var btnCheckUpdate: LinearLayout
+    private lateinit var tvAppVersionSummary: TextView
     private lateinit var btnAdvancedSettings: LinearLayout
     private lateinit var btnLogout: MaterialButton
 
@@ -186,6 +190,10 @@ class HomeActivity : AppCompatActivity() {
         } catch (e: Exception) {
             // Ignore
         }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(UiAppearanceHelper.wrapContextWithFontScale(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -619,12 +627,13 @@ class HomeActivity : AppCompatActivity() {
         tvSearchEmptyContacts = findViewById(R.id.tvSearchEmptyContacts)
         tvContactsHeader = findViewById(R.id.tvContactsHeader)
         rvContacts = findViewById(R.id.rvContacts)
-        rvContacts.layoutManager = androidx.recyclerview.widget.GridLayoutManager(this, 2)
+        rvContacts.layoutManager = LinearLayoutManager(this)
         contactAdapter = ContactAdapter(
             contacts,
             onChatClick = { contact -> openChatWithUser(contact) },
             onCallClick = { contact -> startCall(contact.displayName, contact.email, isVideo = false) },
-            onDeleteClick = { contact -> confirmDeleteContact(contact) }
+            onDeleteClick = { contact -> confirmDeleteContact(contact) },
+            onVideoCallClick = { contact -> startCall(contact.displayName, contact.email, isVideo = true) }
         )
         rvContacts.adapter = contactAdapter
 
@@ -665,6 +674,8 @@ class HomeActivity : AppCompatActivity() {
         tvProfileLargeAvatar = findViewById(R.id.tvProfileLargeAvatar)
         tvProfileStatusTag = findViewById(R.id.tvProfileStatusTag)
         btnEditProfile = findViewById(R.id.btnEditProfile)
+        btnFontScale = findViewById(R.id.btnFontScale)
+        tvCurrentFontScaleLabel = findViewById(R.id.tvCurrentFontScaleLabel)
         btnToggleTheme = findViewById(R.id.btnToggleTheme)
         tvCurrentThemeLabel = findViewById(R.id.tvCurrentThemeLabel)
         btnNotificationSettings = findViewById(R.id.btnNotificationSettings)
@@ -675,18 +686,24 @@ class HomeActivity : AppCompatActivity() {
         btnSystemPermissions = findViewById(R.id.btnSystemPermissions)
         btnRealmeBatteryGuide = findViewById(R.id.btnRealmeBatteryGuide)
         btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
+        tvAppVersionSummary = findViewById(R.id.tvAppVersionSummary)
         btnAdvancedSettings = findViewById(R.id.btnAdvancedSettings)
         btnLogout = findViewById(R.id.btnLogout)
 
         tvProfileDisplayName.text = user.displayName
         tvProfileEmail.text = user.email
-        val initial = user.displayName.ifBlank { user.email.substringBefore("@") }.ifBlank { "U" }.take(1).uppercase()
-        tvProfileLargeAvatar.text = initial
+        UiAppearanceHelper.applyAvatarStyle(tvProfileLargeAvatar, user.displayName.ifBlank { user.email })
+        tvAppVersionSummary.text = "Phiên bản v${BuildConfig.VERSION_NAME} • Bấm để kiểm tra"
 
         updateThemeLabel()
+        updateFontScaleLabel()
 
         btnEditProfile.setOnClickListener {
             showEditProfileDialog()
+        }
+
+        btnFontScale.setOnClickListener {
+            showFontScaleSelectionDialog()
         }
 
         btnToggleTheme.setOnClickListener {
@@ -1301,7 +1318,7 @@ class HomeActivity : AppCompatActivity() {
         val tvDetailHistoryTitle = dialogView.findViewById<TextView>(R.id.tvDetailHistoryTitle)
         val rvDetailCallList = dialogView.findViewById<RecyclerView>(R.id.rvDetailCallList)
 
-        tvDetailAvatar.text = group.contactName.ifBlank { "U" }.take(1).uppercase()
+        UiAppearanceHelper.applyAvatarStyle(tvDetailAvatar, group.contactName)
         tvDetailContactName.text = group.contactName
         tvDetailContactEmail.text = group.contactEmail.ifBlank { "Bạn bè ConnectX" }
         tvDetailHistoryTitle.text = "LỊCH SỬ GỌI ĐIỆN (${group.totalCount} CUỘC GỌI)"
@@ -1347,6 +1364,34 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateFontScaleLabel() {
+        tvCurrentFontScaleLabel.text = UiAppearanceHelper.getFontModeLabel(appDataStore.fontScaleMode)
+    }
+
+    private fun showFontScaleSelectionDialog() {
+        val options = arrayOf(
+            "Bình thường (Mặc định)",
+            "Lớn — Dễ đọc hơn",
+            "Rất lớn — Dành cho người lớn tuổi"
+        )
+        val currentChecked = appDataStore.fontScaleMode.coerceIn(0, 2)
+
+        AlertDialog.Builder(this)
+            .setTitle("Chọn cỡ chữ hiển thị")
+            .setSingleChoiceItems(options, currentChecked) { dialog, which ->
+                if (which != appDataStore.fontScaleMode) {
+                    appDataStore.fontScaleMode = which
+                    updateFontScaleLabel()
+                    dialog.dismiss()
+                    recreate()
+                } else {
+                    dialog.dismiss()
+                }
+            }
+            .setNegativeButton("Đóng", null)
+            .show()
+    }
+
     private fun showEditProfileDialog() {
         val user = sessionManager.currentUser
         val input = EditText(this).apply {
@@ -1356,7 +1401,7 @@ class HomeActivity : AppCompatActivity() {
         }
 
         AlertDialog.Builder(this)
-            .setTitle("Chỉnh sửa tên hồ sơ")
+            .setTitle("Chỉnh sửa tên hiển thị")
             .setView(input)
             .setPositiveButton("Lưu") { _, _ ->
                 val newName = input.text.toString().trim()
@@ -1365,9 +1410,8 @@ class HomeActivity : AppCompatActivity() {
                     sessionManager.currentUser = updatedUser
                     com.vhn.connectx.net.FirebaseSyncManager.saveUserProfile(updatedUser)
                     tvProfileDisplayName.text = newName
-                    val initial = newName.take(1).uppercase()
-                    tvProfileLargeAvatar.text = initial
-                    Toast.makeText(this, "Đã cập nhật tên hồ sơ!", Toast.LENGTH_SHORT).show()
+                    UiAppearanceHelper.applyAvatarStyle(tvProfileLargeAvatar, newName)
+                    Toast.makeText(this, "Đã cập nhật tên hiển thị!", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Hủy", null)

@@ -14,9 +14,11 @@ import android.view.Window
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.cardview.widget.CardView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.vhn.connectx.R
 import com.vhn.connectx.model.Message
+import com.vhn.connectx.ui.UiAppearanceHelper
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -184,6 +186,10 @@ class MessageAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val msg = messages[position]
 
+        val context = holder.itemView.context
+        val secondaryTextColor = ContextCompat.getColor(context, R.color.text_secondary)
+        val redColor = ContextCompat.getColor(context, R.color.call_red)
+
         when (holder) {
             is CallMeViewHolder -> {
                 holder.tvTime.text = msg.timestamp
@@ -195,32 +201,32 @@ class MessageAdapter(
                     holder.ivIcon.setImageResource(if (isVideo) R.drawable.ic_call_video_outgoing else R.drawable.ic_call_voice_outgoing)
                     holder.ivIcon.colorFilter = null
                     holder.tvDetail.text = formatCallDurationVietnamese(msg.callDurationSeconds)
-                    holder.tvDetail.setTextColor(Color.parseColor("#94A3B8"))
+                    holder.tvDetail.setTextColor(secondaryTextColor)
                 } else {
                     when (msg.callStatus) {
                         "DECLINED" -> {
                             holder.ivIcon.setImageResource(R.drawable.ic_phone_missed)
-                            holder.ivIcon.setColorFilter(Color.parseColor("#EF4444"))
+                            holder.ivIcon.setColorFilter(redColor)
                             holder.tvDetail.text = "Đối phương bận máy"
-                            holder.tvDetail.setTextColor(Color.parseColor("#EF4444"))
+                            holder.tvDetail.setTextColor(redColor)
                         }
                         "UNREACHABLE" -> {
                             holder.ivIcon.setImageResource(R.drawable.ic_phone_missed)
-                            holder.ivIcon.setColorFilter(Color.parseColor("#EF4444"))
-                            holder.tvDetail.text = "Thuê bao không thể liên lạc"
-                            holder.tvDetail.setTextColor(Color.parseColor("#EF4444"))
+                            holder.ivIcon.setColorFilter(redColor)
+                            holder.tvDetail.text = "Không liên lạc được"
+                            holder.tvDetail.setTextColor(redColor)
                         }
                         "CANCELLED" -> {
                             holder.ivIcon.setImageResource(if (isVideo) R.drawable.ic_videocall else R.drawable.ic_calls)
-                            holder.ivIcon.setColorFilter(Color.parseColor("#94A3B8"))
-                            holder.tvDetail.text = "Đã huỷ cuộc gọi"
-                            holder.tvDetail.setTextColor(Color.parseColor("#94A3B8"))
+                            holder.ivIcon.setColorFilter(secondaryTextColor)
+                            holder.tvDetail.text = "Đã hủy cuộc gọi"
+                            holder.tvDetail.setTextColor(secondaryTextColor)
                         }
                         else -> {
                             holder.ivIcon.setImageResource(R.drawable.ic_phone_missed)
-                            holder.ivIcon.setColorFilter(Color.parseColor("#EF4444"))
+                            holder.ivIcon.setColorFilter(redColor)
                             holder.tvDetail.text = "Đối phương không trả lời"
-                            holder.tvDetail.setTextColor(Color.parseColor("#EF4444"))
+                            holder.tvDetail.setTextColor(redColor)
                         }
                     }
                 }
@@ -230,7 +236,7 @@ class MessageAdapter(
                 }
             }
             is CallOtherViewHolder -> {
-                holder.tvAvatar.text = msg.senderName.ifBlank { "U" }.take(1).uppercase()
+                UiAppearanceHelper.applyAvatarStyle(holder.tvAvatar, msg.senderName)
                 holder.tvTime.text = msg.timestamp
                 val isVideo = msg.isVideoCall
                 val isConnected = msg.callStatus == "CONNECTED" || msg.callDurationSeconds > 0
@@ -240,13 +246,13 @@ class MessageAdapter(
                     holder.ivIcon.setImageResource(if (isVideo) R.drawable.ic_call_video_incoming else R.drawable.ic_call_voice_incoming)
                     holder.ivIcon.colorFilter = null
                     holder.tvDetail.text = formatCallDurationVietnamese(msg.callDurationSeconds)
-                    holder.tvDetail.setTextColor(Color.parseColor("#94A3B8"))
+                    holder.tvDetail.setTextColor(secondaryTextColor)
                 } else {
                     holder.tvTitle.text = if (isVideo) "Cuộc gọi video nhỡ" else "Cuộc gọi nhỡ"
                     holder.ivIcon.setImageResource(R.drawable.ic_phone_missed)
-                    holder.ivIcon.setColorFilter(Color.parseColor("#EF4444"))
+                    holder.ivIcon.setColorFilter(redColor)
                     holder.tvDetail.text = if (msg.callStatus == "DECLINED") "Đã từ chối cuộc gọi" else "Cuộc gọi nhỡ"
-                    holder.tvDetail.setTextColor(Color.parseColor("#EF4444"))
+                    holder.tvDetail.setTextColor(redColor)
                 }
 
                 holder.btnCallBack.setOnClickListener {
@@ -255,12 +261,12 @@ class MessageAdapter(
             }
             is MeViewHolder -> {
                 val imageUrl = msg.mediaUrl ?: extractImageUrl(msg.text)
-                holder.tvTime.text = "${msg.timestamp} ✓✓"
+                holder.tvTime.text = msg.timestamp
                 bindImage(holder.cardImage, holder.ivImage, holder.tvText, imageUrl, msg.text)
             }
             is OtherViewHolder -> {
                 val imageUrl = msg.mediaUrl ?: extractImageUrl(msg.text)
-                holder.tvAvatar.text = msg.senderName.ifBlank { "U" }.take(1).uppercase()
+                UiAppearanceHelper.applyAvatarStyle(holder.tvAvatar, msg.senderName)
                 holder.tvTime.text = msg.timestamp
                 bindImage(holder.cardImage, holder.ivImage, holder.tvText, imageUrl, msg.text)
             }

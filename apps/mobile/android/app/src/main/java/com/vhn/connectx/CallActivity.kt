@@ -53,6 +53,7 @@ import com.vhn.connectx.model.CallHistoryItem
 import com.vhn.connectx.model.Message
 import com.vhn.connectx.model.SessionManager
 import com.vhn.connectx.net.FirebaseSyncManager
+import com.vhn.connectx.ui.UiAppearanceHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -75,7 +76,7 @@ class CallActivity : AppCompatActivity() {
     private lateinit var scrimBottom: View
 
     // Top Header Bar
-    private lateinit var layoutTopBar: RelativeLayout
+    private lateinit var layoutTopBar: LinearLayout
     private lateinit var btnMinimizeCall: ImageButton
     private lateinit var btnSwitchCamera: ImageButton
     private lateinit var layoutCallQualityBadge: View
@@ -109,6 +110,7 @@ class CallActivity : AppCompatActivity() {
     private lateinit var tvPipTimer: TextView
 
     // Active Call Bottom Dock
+    private lateinit var callControlsContainer: LinearLayout
     private lateinit var callControlsBar: LinearLayout
     private lateinit var btnToggleSpeaker: ImageButton
     private lateinit var tvSpeakerLabel: TextView
@@ -309,6 +311,10 @@ class CallActivity : AppCompatActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(UiAppearanceHelper.wrapContextWithFontScale(newBase))
+    }
+
     override fun onResume() {
         super.onResume()
         dismissNotification()
@@ -453,6 +459,7 @@ class CallActivity : AppCompatActivity() {
         tvScreenShareBannerText = findViewById(R.id.tvScreenShareBannerText)
         btnStopScreenShareQuick = findViewById(R.id.btnStopScreenShareQuick)
 
+        callControlsContainer = findViewById(R.id.callControlsContainer)
         callControlsBar = findViewById(R.id.callControlsBar)
         btnToggleSpeaker = findViewById(R.id.btnToggleSpeaker)
         tvSpeakerLabel = findViewById(R.id.tvSpeakerLabel)
@@ -502,6 +509,8 @@ class CallActivity : AppCompatActivity() {
         tvCallAvatar.text = initial
         tvPipContactName.text = contactName
         tvPipAvatar.text = initial
+        UiAppearanceHelper.applyAvatarStyle(tvCallAvatar, contactName)
+        UiAppearanceHelper.applyAvatarStyle(tvPipAvatar, contactName)
         tvPipTimer.text = "00:00"
         tvCompactTimer.text = "00:00"
 
@@ -546,33 +555,37 @@ class CallActivity : AppCompatActivity() {
     private fun applyEdgeToEdgeInsets() {
         val density = resources.displayMetrics.density
         ViewCompat.setOnApplyWindowInsetsListener(callRootContainer) { _, windowInsets ->
-            val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            insetTopPx = bars.top
-            insetBottomPx = bars.bottom
+            val systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val cutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            val topInset = maxOf(systemBars.top, cutout.top)
+            val bottomInset = systemBars.bottom
+            insetTopPx = topInset
+            insetBottomPx = bottomInset
 
-            val topPad = bars.top + (12 * density).toInt()
+            val topPad = topInset + (12 * density).toInt()
             layoutTopBar.setPadding(
                 (16 * density).toInt(),
                 topPad,
                 (16 * density).toInt(),
-                (10 * density).toInt()
+                (8 * density).toInt()
             )
 
-            val dockParams = callControlsBar.layoutParams as RelativeLayout.LayoutParams
-            dockParams.bottomMargin = bars.bottom + (24 * density).toInt()
-            callControlsBar.layoutParams = dockParams
+            val dockParams = callControlsContainer.layoutParams as RelativeLayout.LayoutParams
+            dockParams.bottomMargin = bottomInset + (20 * density).toInt()
+            callControlsContainer.layoutParams = dockParams
 
             val incomingParams = layoutIncomingCallActions.layoutParams as RelativeLayout.LayoutParams
-            incomingParams.bottomMargin = bars.bottom + (28 * density).toInt()
+            incomingParams.bottomMargin = bottomInset + (28 * density).toInt()
             layoutIncomingCallActions.layoutParams = incomingParams
 
             if (lastDragX == null && lastDragY == null && !isInPipModeNow()) {
                 val localParams = cardLocalVideo.layoutParams as RelativeLayout.LayoutParams
-                localParams.topMargin = bars.top + (74 * density).toInt()
+                localParams.topMargin = topPad + (64 * density).toInt()
                 cardLocalVideo.layoutParams = localParams
             }
             windowInsets
         }
+        ViewCompat.requestApplyInsets(callRootContainer)
     }
 
     // =========================================================================
@@ -592,7 +605,7 @@ class CallActivity : AppCompatActivity() {
             .setInterpolator(DecelerateInterpolator(1.6f))
             .start()
 
-        val bottomPanel: View = if (isIncoming) layoutIncomingCallActions else callControlsBar
+        val bottomPanel: View = if (isIncoming) layoutIncomingCallActions else callControlsContainer
         bottomPanel.translationY = 64f * density
         bottomPanel.alpha = 0f
         bottomPanel.animate()
@@ -996,7 +1009,7 @@ class CallActivity : AppCompatActivity() {
 
         if (visible) {
             layoutTopBar.visibility = View.VISIBLE
-            callControlsBar.visibility = View.VISIBLE
+            callControlsContainer.visibility = View.VISIBLE
             scrimTop.visibility = View.VISIBLE
             scrimBottom.visibility = View.VISIBLE
 
@@ -1008,7 +1021,7 @@ class CallActivity : AppCompatActivity() {
                 .start()
             scrimTop.animate().alpha(1f).setDuration(duration).start()
 
-            callControlsBar.animate()
+            callControlsContainer.animate()
                 .translationY(0f)
                 .alpha(1f)
                 .setDuration(duration)
@@ -1019,7 +1032,7 @@ class CallActivity : AppCompatActivity() {
             scheduleVideoControlsAutoHide()
         } else {
             val topSlide = -(layoutTopBar.height.takeIf { it > 0 }?.toFloat() ?: (110f * density))
-            val bottomSlide = (callControlsBar.height.takeIf { it > 0 }?.toFloat() ?: (120f * density)) + 48f * density
+            val bottomSlide = (callControlsContainer.height.takeIf { it > 0 }?.toFloat() ?: (200f * density)) + 48f * density
 
             layoutTopBar.animate()
                 .translationY(topSlide)
@@ -1029,7 +1042,7 @@ class CallActivity : AppCompatActivity() {
                 .start()
             scrimTop.animate().alpha(0f).setDuration(duration).start()
 
-            callControlsBar.animate()
+            callControlsContainer.animate()
                 .translationY(bottomSlide)
                 .alpha(0f)
                 .setDuration(duration)
@@ -1091,7 +1104,7 @@ class CallActivity : AppCompatActivity() {
         tvCallStatus.text = if (isVideoEnabled) "Đang gọi video..." else "Đang gọi..."
         tvCallTimer.visibility = View.GONE
         layoutVoiceWave.visibility = View.GONE
-        callControlsBar.visibility = View.VISIBLE
+        callControlsContainer.visibility = View.VISIBLE
         layoutIncomingCallActions.visibility = View.GONE
         startRadarPulseAnimation(fastRinging = true)
         startStatusTextPulse()
@@ -1131,11 +1144,10 @@ class CallActivity : AppCompatActivity() {
             if (isCallAccepted || isRingingReceived || isFinishing || isDestroyed) return@postDelayed
             stopRadarPulseAnimation()
             stopStatusTextPulse()
-            tvCallStatus.text = "Thuê bao hiện không thể liên lạc"
+            tvCallStatus.text = "Không liên lạc được (Máy không đổ chuông)"
             FirebaseSyncManager.updateCallStatus(callId, "UNREACHABLE")
             AppDataStore.getInstance(this).updateCallHistoryStatus(callId, "UNREACHABLE")
             logCallToChat("UNREACHABLE")
-            Toast.makeText(this, "Thuê bao hiện không có phản hồi tín hiệu (Không đổ chuông)", Toast.LENGTH_SHORT).show()
             Handler(Looper.getMainLooper()).postDelayed({ finish() }, 2000)
         }, CONNECTING_TIMEOUT_MS)
 
@@ -1153,7 +1165,6 @@ class CallActivity : AppCompatActivity() {
             FirebaseSyncManager.updateCallStatus(callId, "MISSED")
             AppDataStore.getInstance(this).updateCallHistoryStatus(callId, "MISSED")
             logCallToChat("MISSED")
-            Toast.makeText(this, "Không có phản hồi từ đối phương (Hết thời gian chờ)", Toast.LENGTH_SHORT).show()
             Handler(Looper.getMainLooper()).postDelayed({ finish() }, 2000)
         }, RINGING_TIMEOUT_MS)
     }
@@ -1182,7 +1193,6 @@ class CallActivity : AppCompatActivity() {
         FirebaseSyncManager.updateCallStatus(callId, "DECLINED")
         AppDataStore.getInstance(this).updateCallHistoryStatus(callId, "DECLINED")
         logCallToChat("DECLINED")
-        Toast.makeText(this, "Đã từ chối cuộc gọi", Toast.LENGTH_SHORT).show()
         finish()
     }
 
@@ -1190,7 +1200,7 @@ class CallActivity : AppCompatActivity() {
         tvCallStatus.text = if (isVideoEnabled) "Cuộc gọi video đến..." else "Cuộc gọi thoại đến..."
         tvCallTimer.visibility = View.GONE
         layoutVoiceWave.visibility = View.GONE
-        callControlsBar.visibility = View.GONE
+        callControlsContainer.visibility = View.GONE
         layoutIncomingCallActions.visibility = View.VISIBLE
         btnAcceptCall.setImageResource(if (isVideoEnabled) R.drawable.ic_videocall else R.drawable.ic_calls)
         tvAcceptLabel.text = "Trả lời"
@@ -1225,7 +1235,6 @@ class CallActivity : AppCompatActivity() {
             FirebaseSyncManager.updateCallStatus(callId, "MISSED")
             AppDataStore.getInstance(this).updateCallHistoryStatus(callId, "MISSED")
             logCallToChat("MISSED")
-            Toast.makeText(this, "Cuộc gọi nhỡ từ $contactName", Toast.LENGTH_SHORT).show()
             Handler(Looper.getMainLooper()).postDelayed({ finish() }, 1500)
         }, RINGING_TIMEOUT_MS)
 
@@ -1286,7 +1295,6 @@ class CallActivity : AppCompatActivity() {
                         AppDataStore.getInstance(this).updateCallHistoryStatus(callId, "DECLINED")
                         logCallToChat("DECLINED")
                         tvCallStatus.text = "Đối phương đang bận"
-                        Toast.makeText(this, "Đối phương đã từ chối cuộc gọi", Toast.LENGTH_SHORT).show()
                         Handler(Looper.getMainLooper()).postDelayed({ finish() }, 1500)
                     }
                     "MISSED" -> {
@@ -1300,7 +1308,6 @@ class CallActivity : AppCompatActivity() {
                         AppDataStore.getInstance(this).updateCallHistoryStatus(callId, "MISSED")
                         logCallToChat("MISSED")
                         tvCallStatus.text = "Người nhận không trả lời"
-                        Toast.makeText(this, "Không có phản hồi từ đối phương", Toast.LENGTH_SHORT).show()
                         Handler(Looper.getMainLooper()).postDelayed({ finish() }, 1500)
                     }
                     "UNREACHABLE" -> {
@@ -1313,8 +1320,7 @@ class CallActivity : AppCompatActivity() {
                         ringingTimeoutHandler.removeCallbacksAndMessages(null)
                         AppDataStore.getInstance(this).updateCallHistoryStatus(callId, "UNREACHABLE")
                         logCallToChat("UNREACHABLE")
-                        tvCallStatus.text = "Thuê bao không thể liên lạc"
-                        Toast.makeText(this, "Thuê bao hiện không thể liên lạc được (Không có kết nối)", Toast.LENGTH_SHORT).show()
+                        tvCallStatus.text = "Không liên lạc được"
                         Handler(Looper.getMainLooper()).postDelayed({ finish() }, 1800)
                     }
                     "CANCELLED", "ENDED" -> {
@@ -1329,9 +1335,8 @@ class CallActivity : AppCompatActivity() {
                         val finalStatus = if (isCallAccepted) "CONNECTED" else if (status == "CANCELLED") "CANCELLED" else "ENDED"
                         AppDataStore.getInstance(this).updateCallHistoryStatus(callId, finalStatus, callSeconds)
                         logCallToChat(finalStatus)
-                        tvCallStatus.text = if (status == "CANCELLED") "Người gọi đã huỷ" else "Cuộc gọi đã kết thúc"
+                        tvCallStatus.text = if (status == "CANCELLED") "Người gọi đã hủy" else "Cuộc gọi đã kết thúc"
                         timerHandler.removeCallbacks(timerRunnable)
-                        Toast.makeText(this, if (status == "CANCELLED") "Cuộc gọi đã bị huỷ" else "Cuộc gọi đã kết thúc", Toast.LENGTH_SHORT).show()
                         Handler(Looper.getMainLooper()).postDelayed({ finish() }, 1000)
                     }
                 }
@@ -1357,11 +1362,11 @@ class CallActivity : AppCompatActivity() {
             layoutIncomingCallActions.visibility = View.GONE
         }
 
-        if (callControlsBar.visibility != View.VISIBLE) {
-            callControlsBar.visibility = View.VISIBLE
-            callControlsBar.alpha = 0f
-            callControlsBar.translationY = 48f * density
-            callControlsBar.animate()
+        if (callControlsContainer.visibility != View.VISIBLE) {
+            callControlsContainer.visibility = View.VISIBLE
+            callControlsContainer.alpha = 0f
+            callControlsContainer.translationY = 48f * density
+            callControlsContainer.animate()
                 .translationY(0f)
                 .alpha(1f)
                 .setStartDelay(80)
@@ -1740,7 +1745,6 @@ class CallActivity : AppCompatActivity() {
         FirebaseSyncManager.updateCallStatus(callId, "ENDED")
         webRtcManager?.cleanup()
         webRtcManager = null
-        Toast.makeText(this, "Cuộc gọi đã kết thúc", Toast.LENGTH_SHORT).show()
         finish()
     }
 
@@ -1792,10 +1796,11 @@ class CallActivity : AppCompatActivity() {
                         view.bringToFront()
                     }
                     if (isDragging) {
+                        val bottomReserve = (callControlsContainer.height.takeIf { it > 0 }?.toFloat() ?: (210f * density)) + 28f * density
                         val minX = 12f * density
                         val maxX = (parentView.width - view.width - 12f * density).coerceAtLeast(minX)
-                        val minY = insetTopPx + 70f * density
-                        val maxY = (parentView.height - view.height - insetBottomPx - 126f * density).coerceAtLeast(minY)
+                        val minY = insetTopPx + 76f * density
+                        val maxY = (parentView.height - view.height - insetBottomPx - bottomReserve).coerceAtLeast(minY)
 
                         view.x = (startX + dx).coerceIn(minX, maxX)
                         view.y = (startY + dy).coerceIn(minY, maxY)
@@ -1805,10 +1810,11 @@ class CallActivity : AppCompatActivity() {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     if (isDragging) {
                         view.bringToFront()
+                        val bottomReserve = (callControlsContainer.height.takeIf { it > 0 }?.toFloat() ?: (210f * density)) + 28f * density
                         val minX = 14f * density
                         val maxX = (parentView.width - view.width - 14f * density).coerceAtLeast(minX)
-                        val minY = insetTopPx + 74f * density
-                        val maxY = (parentView.height - view.height - insetBottomPx - 132f * density).coerceAtLeast(minY)
+                        val minY = insetTopPx + 76f * density
+                        val maxY = (parentView.height - view.height - insetBottomPx - bottomReserve).coerceAtLeast(minY)
 
                         val targetX = if (view.x + view.width / 2f < parentView.width / 2f) minX else maxX
                         val targetY = if (view.y + view.height / 2f < parentView.height / 2f) minY else maxY
@@ -1940,7 +1946,7 @@ class CallActivity : AppCompatActivity() {
             layoutTopBar.visibility = View.GONE
             scrimTop.visibility = View.GONE
             scrimBottom.visibility = View.GONE
-            callControlsBar.visibility = View.GONE
+            callControlsContainer.visibility = View.GONE
             layoutIncomingCallActions.visibility = View.GONE
             layoutScreenShareBanner.visibility = View.GONE
 
@@ -1972,7 +1978,7 @@ class CallActivity : AppCompatActivity() {
                 cardLocalVideo.visibility = View.GONE
                 callHeaderLayout.visibility = View.GONE
                 layoutPipFallback.visibility = View.VISIBLE
-                tvPipAvatar.text = contactName.ifBlank { "U" }.take(1).uppercase()
+                UiAppearanceHelper.applyAvatarStyle(tvPipAvatar, contactName)
                 tvPipContactName.text = contactName
                 tvPipTimer.text = if (isCallAccepted) tvCallTimer.text else tvCallStatus.text
             }
@@ -1984,8 +1990,8 @@ class CallActivity : AppCompatActivity() {
 
             val normalParams = cardLocalVideo.layoutParams as RelativeLayout.LayoutParams
             normalParams.width = (112 * density).toInt()
-            normalParams.height = (156 * density).toInt()
-            normalParams.topMargin = insetTopPx + (74 * density).toInt()
+            normalParams.height = (154 * density).toInt()
+            normalParams.topMargin = insetTopPx + (76 * density).toInt()
             normalParams.rightMargin = (16 * density).toInt()
             normalParams.setMarginEnd((16 * density).toInt())
             cardLocalVideo.layoutParams = normalParams
@@ -2000,7 +2006,7 @@ class CallActivity : AppCompatActivity() {
             }
 
             if (isCallAccepted) {
-                callControlsBar.visibility = View.VISIBLE
+                callControlsContainer.visibility = View.VISIBLE
                 layoutIncomingCallActions.visibility = View.GONE
                 if (isVideoEnabled && !isScreenSharing) {
                     cardLocalVideo.visibility = View.VISIBLE
@@ -2013,14 +2019,14 @@ class CallActivity : AppCompatActivity() {
                     startScreenShareDotPulse()
                 }
             } else if (!isIncoming) {
-                callControlsBar.visibility = View.VISIBLE
+                callControlsContainer.visibility = View.VISIBLE
                 layoutIncomingCallActions.visibility = View.GONE
                 if (isVideoEnabled) {
                     cardLocalVideo.visibility = View.VISIBLE
                     cardLocalVideo.bringToFront()
                 }
             } else {
-                callControlsBar.visibility = View.GONE
+                callControlsContainer.visibility = View.GONE
                 layoutIncomingCallActions.visibility = View.VISIBLE
             }
 

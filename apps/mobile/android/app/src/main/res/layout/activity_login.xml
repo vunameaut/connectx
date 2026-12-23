@@ -3,74 +3,86 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:background="@color/bg_root">
+    android:background="@color/bg_root"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
         android:gravity="center_horizontal"
+        android:orientation="vertical"
         android:paddingHorizontal="24dp"
-        android:paddingVertical="36dp">
+        android:paddingTop="48dp"
+        android:paddingBottom="36dp">
 
-        <!-- Logo Container -->
-        <ImageView
-            android:id="@+id/ivLogo"
-            android:layout_width="88dp"
-            android:layout_height="88dp"
-            android:src="@drawable/ic_connectx_logo"
-            android:contentDescription="ConnectX Brand Logo" />
+        <!-- Friendly Brand Logo Card -->
+        <FrameLayout
+            android:layout_width="92dp"
+            android:layout_height="92dp"
+            android:background="@drawable/bg_card_rounded"
+            android:elevation="2dp"
+            android:padding="12dp">
+
+            <ImageView
+                android:id="@+id/ivLogo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Logo ConnectX"
+                android:src="@drawable/ic_connectx_logo" />
+        </FrameLayout>
 
         <!-- Brand Name -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:fontFamily="sans-serif-black"
             android:text="ConnectX"
             android:textColor="@color/text_primary"
             android:textSize="32sp"
-            android:textStyle="bold"
-            android:fontFamily="sans-serif-black"
-            android:layout_marginTop="12dp" />
+            android:textStyle="bold" />
 
-        <!-- Slogan -->
+        <!-- Warm Plain-Vietnamese Subtitle -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Kết nối tức thì • Nhắn tin &amp; Gọi video bảo mật"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp"
+            android:layout_marginTop="8dp"
             android:gravity="center"
-            android:layout_marginTop="4dp" />
+            android:lineSpacingExtra="4dp"
+            android:text="Nhắn tin &amp; Gọi video dễ dàng\ncùng gia đình và bạn bè"
+            android:textColor="@color/text_secondary"
+            android:textSize="15sp" />
 
-        <!-- Primary Action: Google Sign-In -->
+        <!-- Primary Action: High-Contrast Google Sign-In -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGoogleSignIn"
             android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="28dp"
-            android:text="@string/login_with_google"
-            android:textColor="#0F172A"
-            android:textSize="15sp"
+            android:layout_height="56dp"
+            android:layout_marginTop="32dp"
+            android:text="Tiếp tục với Google"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="16sp"
             android:textStyle="bold"
+            app:backgroundTint="@color/bg_card"
+            app:cornerRadius="28dp"
+            app:elevation="2dp"
             app:icon="@drawable/ic_google"
             app:iconGravity="textStart"
             app:iconPadding="14dp"
+            app:iconSize="22dp"
             app:iconTint="@null"
-            app:cornerRadius="27dp"
-            app:backgroundTint="#FFFFFF"
             app:strokeColor="@color/border_subtle"
-            app:strokeWidth="1dp"
-            app:elevation="2dp" />
+            app:strokeWidth="1.5dp" />
 
-        <!-- Divider with OR text -->
+        <!-- Divider -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
             android:layout_marginTop="24dp"
-            android:layout_marginBottom="20dp">
+            android:layout_marginBottom="20dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <View
                 android:layout_width="0dp"
@@ -81,12 +93,11 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="HOẶC ĐĂNG NHẬP VỚI EMAIL"
+                android:layout_marginHorizontal="14dp"
+                android:text="Hoặc dùng Email &amp; Mật khẩu"
                 android:textColor="@color/text_muted"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.06"
-                android:layout_marginHorizontal="12dp" />
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
             <View
                 android:layout_width="0dp"
@@ -99,102 +110,122 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
             android:background="@drawable/bg_card_rounded"
+            android:elevation="1dp"
+            android:orientation="vertical"
             android:padding="20dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Email tài khoản"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:layout_marginBottom="6dp" />
+                android:layout_marginBottom="8dp"
+                android:text="Địa chỉ Email"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <EditText
                 android:id="@+id/etEmail"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
+                android:layout_height="54dp"
                 android:background="@drawable/bg_input_box"
-                android:hint="name@example.com"
-                android:textColorHint="@color/text_hint"
+                android:hint="Ví dụ: ten@gmail.com"
+                android:importantForAutofill="yes"
+                android:inputType="textEmailAddress"
+                android:paddingHorizontal="18dp"
+                android:singleLine="true"
                 android:textColor="@color/text_primary"
-                android:textSize="14sp"
-                android:paddingHorizontal="16dp"
-                android:inputType="textEmailAddress" />
+                android:textColorHint="@color/text_hint"
+                android:textSize="16sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="8dp"
                 android:text="Mật khẩu"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:layout_marginTop="14dp"
-                android:layout_marginBottom="6dp" />
-
-            <EditText
-                android:id="@+id/etPassword"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:background="@drawable/bg_input_box"
-                android:hint="Nhập mật khẩu (tối thiểu 6 ký tự)"
-                android:textColorHint="@color/text_hint"
                 android:textColor="@color/text_primary"
                 android:textSize="14sp"
-                android:paddingHorizontal="16dp"
-                android:inputType="textPassword" />
+                android:textStyle="bold" />
 
-            <LinearLayout
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="20dp">
+                android:layout_height="54dp">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnEmailSignIn"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="6dp"
-                    android:text="Đăng nhập"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="24dp"
-                    app:backgroundTint="@color/colorPrimary" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnRegisterEmail"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="6dp"
-                    android:text="Đăng ký"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="24dp"
+                <EditText
+                    android:id="@+id/etPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_input_box"
+                    android:hint="Tối thiểu 6 ký tự"
+                    android:importantForAutofill="yes"
+                    android:inputType="textPassword"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="54dp"
+                    android:singleLine="true"
                     android:textColor="@color/text_primary"
-                    app:backgroundTint="@color/bg_card_secondary"
-                    app:strokeColor="@color/border_subtle"
-                    app:strokeWidth="1dp" />
-            </LinearLayout>
+                    android:textColorHint="@color/text_hint"
+                    android:textSize="16sp" />
+
+                <ImageButton
+                    android:id="@+id/btnTogglePassword"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="end|center_vertical"
+                    android:layout_marginEnd="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Hiện hoặc ẩn mật khẩu"
+                    android:padding="12dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_visibility"
+                    app:tint="@color/text_muted" />
+            </FrameLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEmailSignIn"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="22dp"
+                android:text="Đăng nhập"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/colorPrimary"
+                app:cornerRadius="27dp"
+                app:elevation="0dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRegisterEmail"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="10dp"
+                android:text="Tạo tài khoản mới"
+                android:textAllCaps="false"
+                android:textColor="@color/colorPrimary"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/soft_blue"
+                app:cornerRadius="26dp"
+                app:elevation="0dp"
+                app:strokeColor="@color/transparent"
+                app:strokeWidth="0dp" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/tvLoginStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp"
             android:layout_marginTop="20dp"
             android:gravity="center"
-            android:text="" />
+            android:text=""
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
 
         <ProgressBar
             android:id="@+id/pbLoginLoading"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:layout_marginTop="12dp"
             android:indeterminateTint="@color/colorPrimary"
             android:visibility="gone" />

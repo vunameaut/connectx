@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.vhn.connectx.R
 import com.vhn.connectx.model.FriendRequest
+import com.vhn.connectx.ui.UiAppearanceHelper
 
 class FriendRequestAdapter(
     private val items: List<FriendRequest>,
@@ -31,9 +32,9 @@ class FriendRequestAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
-        val initial = item.senderName.ifBlank { item.senderEmail.substringBefore("@") }.ifBlank { "U" }.take(1).uppercase()
-        holder.tvAvatar.text = initial
-        holder.tvSenderName.text = item.senderName.ifBlank { item.senderEmail.substringBefore("@") }
+        val displayName = item.senderName.ifBlank { item.senderEmail.substringBefore("@") }
+        UiAppearanceHelper.applyAvatarStyle(holder.tvAvatar, displayName)
+        holder.tvSenderName.text = displayName
         holder.tvSenderEmail.text = item.senderEmail
         holder.tvTimestamp.text = item.timestamp
 
