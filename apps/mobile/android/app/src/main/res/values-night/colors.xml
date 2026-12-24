@@ -53,6 +53,17 @@
     <color name="call_card_other_bg">#1E293B</color>
     <color name="call_card_other_stroke">#334155</color>
 
+    <!-- Zalo-Style Messaging Tokens (Dark) -->
+    <color name="chat_canvas_bg">#0B121E</color>
+    <color name="chat_header_bg">#131C2E</color>
+    <color name="chat_bubble_me_bg">#1D4278</color>
+    <color name="chat_bubble_me_stroke">#2B5696</color>
+    <color name="chat_bubble_me_text">#F8FAFC</color>
+    <color name="chat_bubble_me_time">#BFDBFE</color>
+    <color name="chat_reply_bar_bg">#1A2B45</color>
+    <color name="chat_date_pill_bg">#CC1E293B</color>
+    <color name="chat_reaction_bg">#1F2D42</color>
+
     <!-- Navigation -->
     <color name="nav_active_bg">#1A2E52</color>
 

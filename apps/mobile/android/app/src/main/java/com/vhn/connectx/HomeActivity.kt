@@ -996,8 +996,9 @@ class HomeActivity : AppCompatActivity() {
                 conv
             }
         }
-        conversations.addAll(sanitizedConversations)
+        conversations.addAll(sanitizedConversations.sortedByDescending { it.lastServerTime })
         conversationAdapter.notifyDataSetChanged()
+        updateChatsUnreadBadge()
 
         if (layoutHomeSearch.visibility == View.VISIBLE && etHomeSearch.text.isNotBlank()) {
             applySearchFilter(etHomeSearch.text.toString().trim())
@@ -1015,12 +1016,22 @@ class HomeActivity : AppCompatActivity() {
             // Real-time listen to summary of each conversation
             conversationListeners.forEach { it.remove() }
             conversationListeners.clear()
-            for (conv in conversations) {
-                val listener = com.vhn.connectx.net.FirebaseSyncManager.listenConversationSummary(conv.id) { lastMsg, lastTime, senderName ->
+            for (conv in conversations.toList()) {
+                val listener = com.vhn.connectx.net.FirebaseSyncManager.listenConversationSummaryFull(conv.id) { lastMsg, lastTime, senderName, senderEmail, lastServerTime ->
                     val index = conversations.indexOfFirst { it.id == conv.id }
                     if (index >= 0) {
                         val current = conversations[index]
-                        if (current.lastMessage != lastMsg || current.timestamp != lastTime) {
+                        val lastReadAt = appDataStore.getChatLastReadAt(conv.id)
+                        val isFromPartner = senderEmail.isNotBlank() && !senderEmail.equals(myEmail, ignoreCase = true)
+                        val isUnread = isFromPartner && lastServerTime > 0L && lastServerTime > lastReadAt
+                        val newUnreadCount = if (isUnread) maxOf(1, current.unreadCount) else 0
+                        val effectiveServerTime = if (lastServerTime > 0L) lastServerTime else current.lastServerTime
+
+                        if (current.lastMessage != lastMsg ||
+                            current.timestamp != lastTime ||
+                            current.unreadCount != newUnreadCount ||
+                            current.lastServerTime != effectiveServerTime
+                        ) {
                             val titleToPreserve = if (current.title.trim().equals(myName, ignoreCase = true)) {
                                 if (senderName.isNotBlank() && !senderName.equals(myName, ignoreCase = true)) {
                                     senderName
@@ -1030,9 +1041,26 @@ class HomeActivity : AppCompatActivity() {
                             } else {
                                 current.title
                             }
-                            appDataStore.updateConversation(conv.id, titleToPreserve, lastMsg, lastTime)
-                            conversations[index] = current.copy(title = titleToPreserve, lastMessage = lastMsg, timestamp = lastTime)
-                            conversationAdapter.notifyItemChanged(index)
+                            appDataStore.updateConversation(
+                                convId = conv.id,
+                                title = titleToPreserve,
+                                lastMessage = lastMsg,
+                                timestamp = lastTime,
+                                unreadCount = newUnreadCount,
+                                lastServerTime = effectiveServerTime,
+                                lastSenderEmail = senderEmail.ifBlank { null }
+                            )
+                            conversations[index] = current.copy(
+                                title = titleToPreserve,
+                                lastMessage = lastMsg,
+                                timestamp = lastTime,
+                                unreadCount = newUnreadCount,
+                                lastServerTime = effectiveServerTime,
+                                lastSenderEmail = senderEmail.ifBlank { current.lastSenderEmail }
+                            )
+                            conversations.sortByDescending { it.lastServerTime }
+                            conversationAdapter.notifyDataSetChanged()
+                            updateChatsUnreadBadge()
                         }
                     }
                 }
@@ -1223,12 +1251,30 @@ class HomeActivity : AppCompatActivity() {
         openChat(convId, user.displayName, user.email)
     }
 
+    private fun updateChatsUnreadBadge() {
+        val totalUnread = conversations.sumOf { it.unreadCount.coerceAtLeast(0) }
+        if (totalUnread > 0) {
+            val badge = bottomNav.getOrCreateBadge(R.id.nav_chats)
+            badge.isVisible = true
+            badge.number = totalUnread
+        } else {
+            bottomNav.removeBadge(R.id.nav_chats)
+        }
+    }
+
     private fun openChat(conversationId: String, title: String, contactEmail: String) {
         val myName = sessionManager.currentUser.displayName.trim()
         val safeTitle = if (title.trim().equals(myName, ignoreCase = true) || title.isBlank() || title == "Trò chuyện") {
             if (contactEmail.isNotBlank()) contactEmail.substringBefore("@") else "Bạn bè"
         } else {
             title
+        }
+        appDataStore.markConversationRead(conversationId)
+        val idx = conversations.indexOfFirst { it.id == conversationId }
+        if (idx >= 0 && conversations[idx].unreadCount > 0) {
+            conversations[idx] = conversations[idx].copy(unreadCount = 0)
+            conversationAdapter.notifyItemChanged(idx)
+            updateChatsUnreadBadge()
         }
         val intent = Intent(this, ChatActivity::class.java).apply {
             putExtra("EXTRA_CONV_ID", conversationId)
@@ -1720,6 +1766,11 @@ class HomeActivity : AppCompatActivity() {
             .setMessage("Bạn có chắc chắn muốn xóa '${contact.displayName}' khỏi danh bạ không? Toàn bộ cuộc trò chuyện với người này sẽ được xóa để bạn test lại.")
             .setPositiveButton("Xóa") { _, _ ->
                 appDataStore.removeContact(contact.id)
+                val myEmail = sessionManager.currentUser.email.trim().lowercase()
+                if (myEmail.isNotBlank() && contact.email.isNotBlank()) {
+                    val convId = appDataStore.getDirectConvId(myEmail, contact.email)
+                    appDataStore.removeConversation(convId)
+                }
                 refreshData()
                 Toast.makeText(this, "Đã xóa '${contact.displayName}' khỏi danh bạ!", Toast.LENGTH_SHORT).show()
             }

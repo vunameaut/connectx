@@ -1702,6 +1702,7 @@ class CallActivity : AppCompatActivity() {
             conversationId = convId,
             senderId = callerId,
             senderName = callerName,
+            senderEmail = callerEmail.trim().lowercase(),
             text = if (isVideoEnabled) "Cuộc gọi video" else "Cuộc gọi thoại",
             timestamp = timeFormat,
             isMe = !isIncoming,
@@ -1710,7 +1711,8 @@ class CallActivity : AppCompatActivity() {
             callId = callId,
             isVideoCall = isVideoEnabled,
             callStatus = finalStatus,
-            callDurationSeconds = callSeconds
+            callDurationSeconds = callSeconds,
+            serverTime = System.currentTimeMillis()
         )
         AppDataStore.getInstance(this).addMessage(convId, localMsg)
 

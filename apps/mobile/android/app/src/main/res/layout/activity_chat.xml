@@ -3,48 +3,49 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_root"
+    android:background="@color/chat_canvas_bg"
     android:orientation="vertical">
 
-    <!-- Chat Header Bar -->
+    <!-- Zalo-Style Blue Chat Header -->
     <LinearLayout
         android:id="@+id/chatHeader"
         android:layout_width="match_parent"
-        android:layout_height="68dp"
-        android:background="@color/bg_dark"
+        android:layout_height="64dp"
+        android:background="@color/chat_header_bg"
+        android:elevation="2dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="10dp">
+        android:paddingHorizontal="8dp">
 
         <ImageView
             android:id="@+id/btnBack"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_chat_header_btn"
             android:contentDescription="Quay lại"
-            android:padding="10dp"
+            android:padding="9dp"
             android:src="@drawable/ic_arrow_back"
-            app:tint="@color/text_primary" />
+            app:tint="@color/white" />
 
         <FrameLayout
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="2dp">
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp">
 
             <TextView
                 android:id="@+id/tvChatAvatar"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
                 android:background="@drawable/bg_avatar_circle_dynamic"
                 android:gravity="center"
                 android:text="B"
                 android:textColor="@color/white"
-                android:textSize="18sp"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <View
-                android:layout_width="13dp"
-                android:layout_height="13dp"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
                 android:layout_gravity="bottom|end"
                 android:background="@drawable/bg_status_online" />
         </FrameLayout>
@@ -52,7 +53,7 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -63,7 +64,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="Bạn bè ConnectX"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/white"
                 android:textSize="17sp"
                 android:textStyle="bold" />
 
@@ -71,65 +72,63 @@
                 android:id="@+id/tvChatContactStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/status_online"
-                android:textColor="@color/status_online"
-                android:textSize="13sp" />
+                android:textColor="#DBEAFE"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- Voice Call Button -->
         <ImageView
             android:id="@+id/btnChatVoiceCall"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:background="@drawable/bg_icon_circle_green"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_chat_header_btn"
             android:clickable="true"
             android:contentDescription="Gọi thoại"
             android:focusable="true"
-            android:padding="11dp"
+            android:padding="9dp"
             android:src="@drawable/ic_calls"
-            app:tint="@color/call_green" />
+            app:tint="@color/white" />
 
         <!-- Video Call Button -->
         <ImageView
             android:id="@+id/btnChatVideoCall"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_icon_circle_blue"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_chat_header_btn"
             android:clickable="true"
             android:contentDescription="Gọi video"
             android:focusable="true"
-            android:padding="11dp"
+            android:padding="9dp"
             android:src="@drawable/ic_videocall"
-            app:tint="@color/colorPrimary" />
+            app:tint="@color/white" />
 
         <!-- More Menu -->
         <ImageView
             android:id="@+id/btnChatMore"
-            android:layout_width="42dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="2dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_chat_header_btn"
             android:contentDescription="Tùy chọn"
-            android:padding="10dp"
+            android:padding="9dp"
             android:src="@drawable/ic_more_vert"
-            app:tint="@color/text_secondary" />
+            app:tint="@color/white" />
     </LinearLayout>
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/divider" />
-
-    <!-- In-Chat Search Bar (Initially Gone) -->
+    <!-- In-Chat Search Bar with Jump Navigation -->
     <LinearLayout
         android:id="@+id/layoutChatSearch"
         android:layout_width="match_parent"
-        android:layout_height="54dp"
+        android:layout_height="52dp"
         android:background="@color/bg_dark"
+        android:elevation="1dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="14dp"
+        android:paddingHorizontal="12dp"
         android:visibility="gone">
 
         <ImageView
@@ -143,136 +142,398 @@
             android:id="@+id/etSearchMessage"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:background="@null"
             android:hint="Tìm tin nhắn..."
+            android:imeOptions="actionSearch"
             android:singleLine="true"
             android:textColor="@color/text_primary"
             android:textColorHint="@color/text_hint"
-            android:textSize="16sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/tvSearchCount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
+            android:layout_marginHorizontal="6dp"
             android:text=""
             android:textColor="@color/colorPrimary"
             android:textSize="13sp"
             android:textStyle="bold" />
 
         <ImageView
+            android:id="@+id/btnSearchPrev"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Kết quả trước"
+            android:padding="6dp"
+            android:src="@drawable/ic_arrow_upward"
+            app:tint="@color/text_secondary" />
+
+        <ImageView
+            android:id="@+id/btnSearchNext"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Kết quả tiếp theo"
+            android:padding="6dp"
+            android:src="@drawable/ic_arrow_downward"
+            app:tint="@color/text_secondary" />
+
+        <ImageView
             android:id="@+id/btnSearchClose"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Đóng tìm kiếm"
-            android:padding="8dp"
+            android:padding="7dp"
             android:src="@drawable/ic_close"
             app:tint="@color/text_muted" />
     </LinearLayout>
 
-    <!-- Messages List -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvMessages"
+    <!-- Pinned Message Banner -->
+    <LinearLayout
+        android:id="@+id/layoutPinnedBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/bg_dark"
+        android:clickable="true"
+        android:elevation="1dp"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_pin"
+            app:tint="@color/colorPrimary" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvPinnedSender"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Tin nhắn đã ghim"
+                android:textColor="@color/colorPrimary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvPinnedText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text=""
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/btnUnpinMessage"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Bỏ ghim"
+            android:padding="6dp"
+            android:src="@drawable/ic_close"
+            app:tint="@color/text_muted" />
+    </LinearLayout>
+
+    <!-- Message Canvas -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingTop="10dp"
-        android:paddingBottom="10dp" />
+        android:background="@color/chat_canvas_bg">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvMessages"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingTop="8dp"
+            android:paddingBottom="12dp" />
+
+        <!-- Typing Indicator Pill -->
+        <LinearLayout
+            android:id="@+id/layoutTypingIndicator"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="14dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_message_other"
+            android:elevation="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvTypingIndicator"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Đang soạn tin..."
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:textStyle="italic" />
+        </LinearLayout>
+
+        <!-- Scroll To Bottom Button -->
+        <ImageView
+            android:id="@+id/btnScrollToBottom"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="14dp"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_scroll_bottom_fab"
+            android:clickable="true"
+            android:contentDescription="Cuộn xuống cuối"
+            android:elevation="4dp"
+            android:focusable="true"
+            android:padding="9dp"
+            android:src="@drawable/ic_arrow_downward"
+            android:visibility="gone"
+            app:tint="@color/colorPrimary" />
+    </FrameLayout>
 
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/divider" />
 
-    <!-- Friendly Chat Input Bar -->
+    <!-- Reply Preview Bar -->
     <LinearLayout
+        android:id="@+id/layoutReplyPreview"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/chat_reply_bar_bg"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        android:visibility="gone">
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="34dp"
+            android:background="@color/colorPrimary" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvReplyPreviewSender"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Trả lời"
+                android:textColor="@color/colorPrimary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvReplyPreviewText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text=""
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/btnCancelReply"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Hủy trả lời"
+            android:padding="7dp"
+            android:src="@drawable/ic_close"
+            app:tint="@color/text_muted" />
+    </LinearLayout>
+
+    <!-- Voice Recording Bar -->
+    <LinearLayout
+        android:id="@+id/layoutVoiceRecordBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="10dp"
+        android:layout_marginVertical="8dp"
+        android:background="@drawable/bg_chat_voice_record_bar"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="6dp"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/viewRecordingDot"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:background="@drawable/bg_call_live_dot" />
+
+        <TextView
+            android:id="@+id/tvRecordTimer"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:text="Đang ghi âm • 00:00"
+            android:textColor="@color/call_red"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnCancelVoice"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:text="Hủy"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnSendVoice"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_pill_primary"
+            android:gravity="center"
+            android:paddingHorizontal="16dp"
+            android:text="Gửi"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Zalo Dynamic Chat Input Bar -->
+    <LinearLayout
+        android:id="@+id/layoutChatInputBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/bg_dark"
         android:gravity="center_vertical"
-        android:minHeight="64dp"
+        android:minHeight="58dp"
         android:orientation="horizontal"
-        android:paddingHorizontal="8dp"
-        android:paddingVertical="8dp">
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="6dp">
 
         <ImageView
             android:id="@+id/btnEmoji"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Biểu tượng cảm xúc"
+            android:contentDescription="Nhãn dán &amp; Biểu tượng cảm xúc"
             android:padding="8dp"
             android:src="@drawable/ic_emoji"
             app:tint="@color/text_secondary" />
 
-        <ImageView
-            android:id="@+id/btnPickImage"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Chọn ảnh từ máy"
-            android:padding="8dp"
-            android:src="@drawable/ic_image"
-            app:tint="@color/colorPrimary" />
-
-        <ImageView
-            android:id="@+id/btnCamera"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Chụp ảnh"
-            android:padding="8dp"
-            android:src="@drawable/ic_camera"
-            app:tint="@color/text_secondary" />
-
-        <LinearLayout
+        <EditText
+            android:id="@+id/etMessageInput"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="6dp"
+            android:layout_marginHorizontal="4dp"
             android:layout_weight="1"
             android:background="@drawable/bg_input_box"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
+            android:hint="Tin nhắn"
+            android:inputType="textCapSentences|textMultiLine"
+            android:maxLines="4"
             android:paddingHorizontal="14dp"
-            android:paddingVertical="2dp">
+            android:paddingVertical="9dp"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_hint"
+            android:textSize="16sp" />
 
-            <EditText
-                android:id="@+id/etMessageInput"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="@null"
-                android:hint="@string/type_message_hint"
-                android:inputType="textCapSentences|textMultiLine"
-                android:maxLines="4"
-                android:paddingVertical="10dp"
-                android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_hint"
-                android:textSize="16sp" />
+        <!-- Shown when input is empty -->
+        <LinearLayout
+            android:id="@+id/layoutInputMediaActions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <ImageView
                 android:id="@+id/btnVoiceRecord"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Ghi âm thoại"
                 android:padding="7dp"
                 android:src="@drawable/ic_voice_record"
                 app:tint="@color/text_secondary" />
+
+            <ImageView
+                android:id="@+id/btnPickImage"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Chọn ảnh"
+                android:padding="7dp"
+                android:src="@drawable/ic_image"
+                app:tint="@color/text_secondary" />
+
+            <ImageView
+                android:id="@+id/btnCamera"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Chụp ảnh"
+                android:padding="7dp"
+                android:src="@drawable/ic_camera"
+                app:tint="@color/text_secondary" />
+
+            <ImageView
+                android:id="@+id/btnQuickLike"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Gửi nhanh nút Thích"
+                android:padding="8dp"
+                android:src="@drawable/ic_thumb_up"
+                app:tint="@color/colorPrimary" />
         </LinearLayout>
 
+        <!-- Shown when user types text -->
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/btnSendMessage"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="4dp"
             android:contentDescription="Gửi tin nhắn"
+            android:visibility="gone"
             app:backgroundTint="@color/colorPrimary"
             app:elevation="2dp"
-            app:fabCustomSize="48dp"
+            app:fabCustomSize="44dp"
             app:srcCompat="@drawable/ic_send"
             app:tint="@color/white" />
     </LinearLayout>

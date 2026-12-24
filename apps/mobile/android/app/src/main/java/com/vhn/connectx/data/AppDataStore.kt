@@ -26,6 +26,9 @@ class AppDataStore(context: Context) {
         private const val KEY_SERVER_API_HOST = "key_server_api_host"
         private const val KEY_NICKNAMES = "key_contact_nicknames"
         private const val KEY_MUTED_CHATS = "key_muted_chats"
+        private const val KEY_CHAT_CLEARED_AT_PREFIX = "key_chat_cleared_at_"
+        private const val KEY_HIDDEN_MSG_IDS_PREFIX = "key_hidden_msgs_"
+        private const val KEY_CHAT_READ_AT_PREFIX = "key_chat_read_at_"
         const val KEY_FONT_SCALE_MODE = "key_font_scale_mode"
         const val FONT_MODE_NORMAL = 0
         const val FONT_MODE_LARGE = 1
@@ -104,7 +107,10 @@ class AppDataStore(context: Context) {
         // Clear all conversation messages
         val allKeys = prefs.all.keys
         for (key in allKeys) {
-            if (key.startsWith(KEY_MESSAGES_PREFIX)) {
+            if (key.startsWith(KEY_MESSAGES_PREFIX) ||
+                key.startsWith(KEY_CHAT_CLEARED_AT_PREFIX) ||
+                key.startsWith(KEY_HIDDEN_MSG_IDS_PREFIX) ||
+                key.startsWith(KEY_CHAT_READ_AT_PREFIX)) {
                 editor.remove(key)
             }
         }
@@ -193,7 +199,8 @@ class AppDataStore(context: Context) {
                 convId = convId,
                 title = otherUser.displayName,
                 lastMessage = "Đã trở thành bạn bè! Hãy gửi lời chào.",
-                timestamp = "Vừa xong"
+                timestamp = "Vừa xong",
+                lastServerTime = System.currentTimeMillis()
             )
         } else {
             updateConversationTitle(convId, otherUser.displayName)
@@ -229,20 +236,30 @@ class AppDataStore(context: Context) {
     fun getConversations(): MutableList<Conversation> {
         val json = prefs.getString(KEY_CONVERSATIONS, null) ?: return mutableListOf()
         val type = object : TypeToken<MutableList<Conversation>>() {}.type
-        return try {
+        val list: MutableList<Conversation> = try {
             gson.fromJson(json, type) ?: mutableListOf()
         } catch (e: Exception) {
             mutableListOf()
         }
+        return list.sortedByDescending { it.lastServerTime }.toMutableList()
     }
 
-    fun updateConversation(convId: String, title: String, lastMessage: String, timestamp: String) {
+    fun updateConversation(
+        convId: String,
+        title: String,
+        lastMessage: String,
+        timestamp: String,
+        unreadCount: Int? = null,
+        lastServerTime: Long? = null,
+        lastSenderEmail: String? = null
+    ) {
         val list = getConversations()
         val existingIndex = list.indexOfFirst { it.id == convId }
+        val existing = if (existingIndex >= 0) list[existingIndex] else null
         val finalTitle = if (title.isNotBlank()) {
             title
-        } else if (existingIndex >= 0 && list[existingIndex].title.isNotBlank()) {
-            list[existingIndex].title
+        } else if (existing != null && existing.title.isNotBlank()) {
+            existing.title
         } else {
             "Trò chuyện"
         }
@@ -252,15 +269,18 @@ class AppDataStore(context: Context) {
             title = finalTitle,
             lastMessage = lastMessage,
             timestamp = timestamp,
-            unreadCount = 0,
-            isGroup = false,
-            avatarInitial = finalTitle.ifBlank { "U" }.take(1).uppercase()
+            unreadCount = unreadCount ?: (existing?.unreadCount ?: 0),
+            isGroup = existing?.isGroup ?: false,
+            avatarInitial = finalTitle.ifBlank { "U" }.take(1).uppercase(),
+            lastServerTime = lastServerTime ?: (existing?.lastServerTime ?: 0L),
+            lastSenderEmail = lastSenderEmail ?: existing?.lastSenderEmail
         )
         if (existingIndex >= 0) {
             list.removeAt(existingIndex)
         }
         list.add(0, updated)
-        prefs.edit().putString(KEY_CONVERSATIONS, gson.toJson(list)).apply()
+        val sorted = list.sortedByDescending { it.lastServerTime }
+        prefs.edit().putString(KEY_CONVERSATIONS, gson.toJson(sorted)).apply()
     }
 
     fun updateConversationTitle(convId: String, newTitle: String) {
@@ -275,6 +295,73 @@ class AppDataStore(context: Context) {
             )
             prefs.edit().putString(KEY_CONVERSATIONS, gson.toJson(list)).apply()
         }
+    }
+
+    fun removeConversation(convId: String) {
+        val list = getConversations()
+        list.removeAll { it.id == convId }
+        prefs.edit()
+            .putString(KEY_CONVERSATIONS, gson.toJson(list))
+            .remove(KEY_MESSAGES_PREFIX + convId)
+            .remove(KEY_CHAT_READ_AT_PREFIX + convId)
+            .apply()
+    }
+
+    // --- CHAT STATE (CLEARED / HIDDEN / READ) ---
+    fun getChatClearedAt(convId: String): Long {
+        return prefs.getLong(KEY_CHAT_CLEARED_AT_PREFIX + convId, 0L)
+    }
+
+    fun setChatClearedAt(convId: String, timestampMs: Long) {
+        prefs.edit().putLong(KEY_CHAT_CLEARED_AT_PREFIX + convId, timestampMs).apply()
+    }
+
+    fun getHiddenMessageIds(convId: String): Set<String> {
+        return prefs.getStringSet(KEY_HIDDEN_MSG_IDS_PREFIX + convId, null)?.toSet() ?: emptySet()
+    }
+
+    fun hideMessageLocally(convId: String, messageId: String) {
+        val hidden = prefs.getStringSet(KEY_HIDDEN_MSG_IDS_PREFIX + convId, null)?.toMutableSet() ?: mutableSetOf()
+        hidden.add(messageId)
+        val list = getMessages(convId).filterNot { it.id == messageId }
+        prefs.edit()
+            .putStringSet(KEY_HIDDEN_MSG_IDS_PREFIX + convId, hidden)
+            .putString(KEY_MESSAGES_PREFIX + convId, gson.toJson(list))
+            .apply()
+
+        val lastVisible = list.maxByOrNull { it.serverTime }
+        if (lastVisible != null) {
+            val convList = getConversations()
+            val conv = convList.find { it.id == convId }
+            if (conv != null) {
+                updateConversation(
+                    convId = convId,
+                    title = conv.title,
+                    lastMessage = lastVisible.previewSummary(),
+                    timestamp = lastVisible.timestamp,
+                    unreadCount = conv.unreadCount,
+                    lastServerTime = lastVisible.serverTime,
+                    lastSenderEmail = lastVisible.safeSenderEmail().ifBlank { null }
+                )
+            }
+        }
+    }
+
+    fun getChatLastReadAt(convId: String): Long {
+        return prefs.getLong(KEY_CHAT_READ_AT_PREFIX + convId, 0L)
+    }
+
+    fun markConversationRead(convId: String, readTimeMs: Long = System.currentTimeMillis()) {
+        val existingRead = getChatLastReadAt(convId)
+        val finalRead = maxOf(existingRead, readTimeMs)
+        val editor = prefs.edit().putLong(KEY_CHAT_READ_AT_PREFIX + convId, finalRead)
+        val list = getConversations()
+        val index = list.indexOfFirst { it.id == convId }
+        if (index >= 0) {
+            list[index] = list[index].copy(unreadCount = 0)
+            editor.putString(KEY_CONVERSATIONS, gson.toJson(list))
+        }
+        editor.apply()
     }
 
     // --- MESSAGES ---
@@ -296,12 +383,14 @@ class AppDataStore(context: Context) {
         } else {
             list.add(message)
         }
-        prefs.edit().putString(KEY_MESSAGES_PREFIX + convId, gson.toJson(list)).apply()
+        val sortedList = list.sortedBy { it.serverTime }
+        prefs.edit().putString(KEY_MESSAGES_PREFIX + convId, gson.toJson(sortedList)).apply()
 
         // Preserve existing conversation title so sending an outgoing message does NOT overwrite the title with my own name!
         val convList = getConversations()
         val convIndex = convList.indexOfFirst { it.id == convId }
-        val existingTitle = if (convIndex >= 0) convList[convIndex].title else ""
+        val existingConv = if (convIndex >= 0) convList[convIndex] else null
+        val existingTitle = existingConv?.title ?: ""
         val titleToUse = if (existingTitle.isNotBlank()) {
             existingTitle
         } else if (!message.isMe && message.senderName.isNotBlank()) {
@@ -310,30 +399,64 @@ class AppDataStore(context: Context) {
             ""
         }
 
-        updateConversation(
-            convId = convId,
-            title = titleToUse,
-            lastMessage = when (message.messageType) {
-                "image" -> "📷 [Hình ảnh]"
-                "call" -> if (message.isVideoCall) "📹 [Cuộc gọi video]" else "📞 [Cuộc gọi thoại]"
-                else -> message.text
-            },
-            timestamp = message.timestamp
-        )
+        if (existingConv == null || message.serverTime >= existingConv.lastServerTime) {
+            updateConversation(
+                convId = convId,
+                title = titleToUse,
+                lastMessage = message.previewSummary(),
+                timestamp = message.timestamp,
+                lastServerTime = message.serverTime,
+                lastSenderEmail = message.safeSenderEmail().ifBlank { null }
+            )
+        }
+    }
+
+    fun updateMessage(convId: String, updated: Message) {
+        val list = getMessages(convId)
+        val index = list.indexOfFirst { it.id == updated.id }
+        if (index >= 0) {
+            list[index] = updated
+        } else {
+            list.add(updated)
+        }
+        val sortedList = list.sortedBy { it.serverTime }
+        prefs.edit().putString(KEY_MESSAGES_PREFIX + convId, gson.toJson(sortedList)).apply()
+
+        val latest = sortedList.lastOrNull()
+        if (latest != null && latest.id == updated.id) {
+            val conv = getConversations().find { it.id == convId }
+            updateConversation(
+                convId = convId,
+                title = conv?.title ?: "",
+                lastMessage = updated.previewSummary(),
+                timestamp = updated.timestamp,
+                lastServerTime = updated.serverTime,
+                lastSenderEmail = updated.safeSenderEmail().ifBlank { null }
+            )
+        }
     }
 
     fun saveMessages(convId: String, list: List<Message>) {
-        prefs.edit().putString(KEY_MESSAGES_PREFIX + convId, gson.toJson(list)).apply()
+        val sortedList = list.sortedBy { it.serverTime }
+        prefs.edit().putString(KEY_MESSAGES_PREFIX + convId, gson.toJson(sortedList)).apply()
     }
 
     fun clearMessages(convId: String) {
+        val now = System.currentTimeMillis()
+        setChatClearedAt(convId, now)
+        markConversationRead(convId, now)
         prefs.edit().remove(KEY_MESSAGES_PREFIX + convId).apply()
         val list = getConversations()
         val index = list.indexOfFirst { it.id == convId }
         if (index >= 0) {
             val conv = list[index]
-            list[index] = conv.copy(lastMessage = "Đã xóa lịch sử trò chuyện", timestamp = "Vừa xong")
-            prefs.edit().putString(KEY_CONVERSATIONS, gson.toJson(list)).apply()
+            list[index] = conv.copy(
+                lastMessage = "Đã xóa lịch sử trò chuyện",
+                timestamp = "Vừa xong",
+                unreadCount = 0,
+                lastServerTime = now
+            )
+            prefs.edit().putString(KEY_CONVERSATIONS, gson.toJson(list.sortedByDescending { it.lastServerTime })).apply()
         }
     }
 
@@ -394,7 +517,12 @@ class AppDataStore(context: Context) {
 
     fun addCallHistory(item: CallHistoryItem) {
         val list = getCallHistory()
-        list.add(0, item)
+        val existingIndex = list.indexOfFirst { it.id == item.id }
+        if (existingIndex >= 0) {
+            list[existingIndex] = item
+        } else {
+            list.add(0, item)
+        }
         prefs.edit().putString(KEY_CALL_HISTORY, gson.toJson(list)).apply()
     }
 

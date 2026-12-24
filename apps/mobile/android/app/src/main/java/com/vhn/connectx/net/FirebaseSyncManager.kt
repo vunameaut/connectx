@@ -370,15 +370,22 @@ object FirebaseSyncManager {
             .set(contactForUser2, com.google.firebase.firestore.SetOptions.merge())
     }
 
+    fun sanitizeEmailKey(email: String): String {
+        return email.trim().lowercase().replace("[^a-zA-Z0-9]".toRegex(), "_")
+    }
+
     /**
      * Send Message to Cloud Firestore for real-time delivery across any network (Wi-Fi, 4G, 5G).
      */
     fun sendMessage(convId: String, message: Message, onComplete: (Boolean) -> Unit) {
-        val data = hashMapOf(
+        val serverTime = if (message.serverTime > 0L) message.serverTime else System.currentTimeMillis()
+        val cleanSenderEmail = message.safeSenderEmail()
+        val data = hashMapOf<String, Any>(
             "id" to message.id,
             "conversationId" to convId,
             "senderId" to message.senderId,
             "senderName" to message.senderName,
+            "senderEmail" to cleanSenderEmail,
             "text" to message.text,
             "timestamp" to message.timestamp,
             "mediaUrl" to (message.mediaUrl ?: ""),
@@ -387,22 +394,26 @@ object FirebaseSyncManager {
             "isVideoCall" to message.isVideoCall,
             "callStatus" to (message.callStatus ?: ""),
             "callDurationSeconds" to message.callDurationSeconds,
-            "serverTime" to System.currentTimeMillis()
+            "serverTime" to serverTime,
+            "replyToId" to (message.replyToId ?: ""),
+            "replyToSender" to (message.replyToSender ?: ""),
+            "replyToText" to (message.replyToText ?: ""),
+            "isRecalled" to message.isRecalled,
+            "reactions" to message.safeReactions(),
+            "audioDurationSeconds" to message.audioDurationSeconds
         )
 
-        val summaryText = when (message.messageType) {
-            "image" -> "📷 [Hình ảnh]"
-            "call" -> if (message.isVideoCall) "📹 [Cuộc gọi video]" else "📞 [Cuộc gọi thoại]"
-            else -> message.text
-        }
+        val summaryText = message.previewSummary()
 
         // 1. Update Conversation document summary
-        val convSummary = hashMapOf(
+        val convSummary = hashMapOf<String, Any>(
             "id" to convId,
             "lastMessage" to summaryText,
             "lastMessageSender" to message.senderName,
+            "lastMessageSenderEmail" to cleanSenderEmail,
             "lastTimestamp" to message.timestamp,
-            "lastServerTime" to System.currentTimeMillis()
+            "lastServerTime" to serverTime,
+            "lastMessageId" to message.id
         )
         firestore.collection("conversations")
             .document(convId)
@@ -440,20 +451,22 @@ object FirebaseSyncManager {
     ) {
         if (convId.isBlank() || callId.isBlank()) return
         val messageId = "call_msg_$callId"
+        val serverTime = System.currentTimeMillis()
+        val cleanCallerEmail = callerEmail.trim().lowercase()
         val timeFormat = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
 
         val summaryText = if (isVideo) {
-            if (callStatus == "MISSED") "📹 [Cuộc gọi video nhỡ]" else "📹 [Cuộc gọi video]"
+            if (callStatus == "MISSED") "📹 Cuộc gọi video nhỡ" else "📹 Cuộc gọi video"
         } else {
-            if (callStatus == "MISSED") "📞 [Cuộc gọi nhỡ]" else "📞 [Cuộc gọi thoại]"
+            if (callStatus == "MISSED") "📞 Cuộc gọi nhỡ" else "📞 Cuộc gọi thoại"
         }
 
-        val data = hashMapOf(
+        val data = hashMapOf<String, Any>(
             "id" to messageId,
             "conversationId" to convId,
             "senderId" to callerId,
             "senderName" to callerName,
-            "senderEmail" to callerEmail.trim().lowercase(),
+            "senderEmail" to cleanCallerEmail,
             "text" to if (isVideo) "Cuộc gọi video" else "Cuộc gọi thoại",
             "timestamp" to timeFormat,
             "mediaUrl" to "",
@@ -462,15 +475,17 @@ object FirebaseSyncManager {
             "isVideoCall" to isVideo,
             "callStatus" to callStatus,
             "callDurationSeconds" to durationSeconds,
-            "serverTime" to System.currentTimeMillis()
+            "serverTime" to serverTime
         )
 
-        val convSummary = hashMapOf(
+        val convSummary = hashMapOf<String, Any>(
             "id" to convId,
             "lastMessage" to summaryText,
             "lastMessageSender" to callerName,
+            "lastMessageSenderEmail" to cleanCallerEmail,
             "lastTimestamp" to timeFormat,
-            "lastServerTime" to System.currentTimeMillis()
+            "lastServerTime" to serverTime,
+            "lastMessageId" to messageId
         )
 
         firestore.collection("conversations")
@@ -498,8 +513,10 @@ object FirebaseSyncManager {
     fun listenMessages(
         convId: String,
         currentUserId: String,
+        currentUserEmail: String = "",
         onUpdate: (List<Message>) -> Unit
     ): ListenerRegistration? {
+        val cleanMyEmail = currentUserEmail.trim().lowercase()
         return try {
             firestore.collection("conversations")
                 .document(convId)
@@ -518,6 +535,7 @@ object FirebaseSyncManager {
                             val conversationId = doc.getString("conversationId") ?: convId
                             val senderId = doc.getString("senderId") ?: ""
                             val senderName = doc.getString("senderName") ?: ""
+                            val senderEmail = doc.getString("senderEmail")?.trim()?.lowercase()
                             val text = doc.getString("text") ?: ""
                             val timestamp = doc.getString("timestamp") ?: ""
                             val mediaUrl = doc.getString("mediaUrl").takeIf { !it.isNullOrBlank() }
@@ -526,6 +544,26 @@ object FirebaseSyncManager {
                             val isVideoCall = doc.getBoolean("isVideoCall") ?: false
                             val callStatus = doc.getString("callStatus")
                             val callDurationSeconds = doc.getLong("callDurationSeconds")?.toInt() ?: 0
+                            val serverTime = doc.getLong("serverTime") ?: 0L
+                            val replyToId = doc.getString("replyToId")?.takeIf { it.isNotBlank() }
+                            val replyToSender = doc.getString("replyToSender")?.takeIf { it.isNotBlank() }
+                            val replyToText = doc.getString("replyToText")?.takeIf { it.isNotBlank() }
+                            val isRecalled = doc.getBoolean("isRecalled") ?: false
+                            val audioDurationSeconds = doc.getLong("audioDurationSeconds")?.toInt() ?: 0
+
+                            val rawReactions = doc.get("reactions") as? Map<*, *>
+                            val parsedReactions = mutableMapOf<String, String>()
+                            rawReactions?.forEach { (k, v) ->
+                                val keyStr = k as? String
+                                val valStr = v as? String
+                                if (!keyStr.isNullOrBlank() && !valStr.isNullOrBlank()) {
+                                    parsedReactions[keyStr] = valStr
+                                }
+                            }
+
+                            val cleanSenderEmail = senderEmail ?: ""
+                            val isMe = (senderId.isNotBlank() && senderId == currentUserId) ||
+                                (cleanMyEmail.isNotBlank() && cleanSenderEmail.isNotBlank() && cleanSenderEmail == cleanMyEmail)
 
                             list.add(
                                 Message(
@@ -535,21 +573,214 @@ object FirebaseSyncManager {
                                     senderName = senderName,
                                     text = text,
                                     timestamp = timestamp,
-                                    isMe = (senderId == currentUserId),
+                                    isMe = isMe,
                                     mediaUrl = mediaUrl,
                                     messageType = messageType,
                                     callId = callId,
                                     isVideoCall = isVideoCall,
                                     callStatus = callStatus,
-                                    callDurationSeconds = callDurationSeconds
+                                    callDurationSeconds = callDurationSeconds,
+                                    senderEmail = cleanSenderEmail.ifBlank { null },
+                                    serverTime = serverTime,
+                                    replyToId = replyToId,
+                                    replyToSender = replyToSender,
+                                    replyToText = replyToText,
+                                    isRecalled = isRecalled,
+                                    reactions = parsedReactions.ifEmpty { null },
+                                    audioDurationSeconds = audioDurationSeconds
                                 )
                             )
                         }
+                        list.sortBy { it.serverTime }
                         onUpdate(list)
                     }
                 }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to register messages listener", e)
+            null
+        }
+    }
+
+    fun recallMessage(
+        convId: String,
+        messageId: String,
+        isLatestMessage: Boolean,
+        onComplete: ((Boolean) -> Unit)? = null
+    ) {
+        if (convId.isBlank() || messageId.isBlank()) {
+            onComplete?.invoke(false)
+            return
+        }
+        val updates = hashMapOf<String, Any>(
+            "isRecalled" to true,
+            "text" to "Tin nhắn đã được thu hồi",
+            "mediaUrl" to "",
+            "reactions" to emptyMap<String, String>()
+        )
+        firestore.collection("conversations")
+            .document(convId)
+            .collection("messages")
+            .document(messageId)
+            .set(updates, com.google.firebase.firestore.SetOptions.merge())
+            .addOnSuccessListener {
+                if (isLatestMessage) {
+                    firestore.collection("conversations")
+                        .document(convId)
+                        .set(
+                            mapOf("lastMessage" to "Tin nhắn đã được thu hồi"),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        )
+                }
+                onComplete?.invoke(true)
+            }
+            .addOnFailureListener {
+                onComplete?.invoke(false)
+            }
+    }
+
+    fun toggleMessageReaction(
+        convId: String,
+        messageId: String,
+        userEmail: String,
+        emoji: String,
+        currentReactions: Map<String, String>,
+        onComplete: ((Boolean) -> Unit)? = null
+    ) {
+        val key = sanitizeEmailKey(userEmail)
+        if (convId.isBlank() || messageId.isBlank() || key.isBlank()) {
+            onComplete?.invoke(false)
+            return
+        }
+        val docRef = firestore.collection("conversations")
+            .document(convId)
+            .collection("messages")
+            .document(messageId)
+
+        val removing = currentReactions[key] == emoji
+        val fieldPath = com.google.firebase.firestore.FieldPath.of("reactions", key)
+        val fieldValue: Any = if (removing) com.google.firebase.firestore.FieldValue.delete() else emoji
+
+        docRef.update(fieldPath, fieldValue)
+            .addOnSuccessListener { onComplete?.invoke(true) }
+            .addOnFailureListener {
+                val updated = currentReactions.toMutableMap()
+                if (removing) {
+                    updated.remove(key)
+                } else {
+                    updated[key] = emoji
+                }
+                docRef.set(mapOf("reactions" to updated), com.google.firebase.firestore.SetOptions.merge())
+                    .addOnSuccessListener { onComplete?.invoke(true) }
+                    .addOnFailureListener { onComplete?.invoke(false) }
+            }
+    }
+
+    fun setTypingStatus(convId: String, myEmail: String, isTyping: Boolean) {
+        val key = sanitizeEmailKey(myEmail)
+        if (convId.isBlank() || key.isBlank()) return
+        val ts = if (isTyping) System.currentTimeMillis() else 0L
+        firestore.collection("conversations")
+            .document(convId)
+            .set(
+                mapOf("typing" to mapOf(key to ts)),
+                com.google.firebase.firestore.SetOptions.merge()
+            )
+    }
+
+    fun markConversationRead(convId: String, myEmail: String, readAtMs: Long = System.currentTimeMillis()) {
+        val key = sanitizeEmailKey(myEmail)
+        if (convId.isBlank() || key.isBlank()) return
+        firestore.collection("conversations")
+            .document(convId)
+            .set(
+                mapOf("readAt" to mapOf(key to readAtMs)),
+                com.google.firebase.firestore.SetOptions.merge()
+            )
+    }
+
+    fun pinMessage(convId: String, message: Message?) {
+        if (convId.isBlank()) return
+        val data = if (message == null) {
+            mapOf(
+                "pinnedMessageId" to "",
+                "pinnedMessageSender" to "",
+                "pinnedMessageText" to ""
+            )
+        } else {
+            mapOf(
+                "pinnedMessageId" to message.id,
+                "pinnedMessageSender" to message.senderName,
+                "pinnedMessageText" to message.previewSummary()
+            )
+        }
+        firestore.collection("conversations")
+            .document(convId)
+            .set(data, com.google.firebase.firestore.SetOptions.merge())
+    }
+
+    fun listenConversationMeta(
+        convId: String,
+        partnerEmail: String,
+        onMetaUpdate: (
+            partnerIsTyping: Boolean,
+            partnerReadAt: Long,
+            pinnedId: String,
+            pinnedSender: String,
+            pinnedText: String
+        ) -> Unit
+    ): ListenerRegistration? {
+        if (convId.isBlank()) return null
+        val partnerKey = sanitizeEmailKey(partnerEmail)
+        return try {
+            firestore.collection("conversations")
+                .document(convId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null || snapshot == null || !snapshot.exists()) return@addSnapshotListener
+                    val typingMap = snapshot.get("typing") as? Map<*, *>
+                    val typingTs = if (partnerKey.isNotBlank()) {
+                        (typingMap?.get(partnerKey) as? Number)?.toLong() ?: 0L
+                    } else 0L
+                    val now = System.currentTimeMillis()
+                    val partnerIsTyping = typingTs > 0L && (now - typingTs) in -5000L..8000L
+
+                    val readAtMap = snapshot.get("readAt") as? Map<*, *>
+                    val partnerReadAt = if (partnerKey.isNotBlank()) {
+                        (readAtMap?.get(partnerKey) as? Number)?.toLong() ?: 0L
+                    } else 0L
+
+                    val pinnedId = snapshot.getString("pinnedMessageId") ?: ""
+                    val pinnedSender = snapshot.getString("pinnedMessageSender") ?: ""
+                    val pinnedText = snapshot.getString("pinnedMessageText") ?: ""
+
+                    onMetaUpdate(partnerIsTyping, partnerReadAt, pinnedId, pinnedSender, pinnedText)
+                }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Listen in REAL-TIME for conversation summary update with senderEmail & lastServerTime.
+     */
+    fun listenConversationSummaryFull(
+        convId: String,
+        onUpdate: (lastMsg: String, lastTime: String, senderName: String, senderEmail: String, lastServerTime: Long) -> Unit
+    ): ListenerRegistration? {
+        return try {
+            firestore.collection("conversations")
+                .document(convId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null || snapshot == null || !snapshot.exists()) return@addSnapshotListener
+                    val lastMsg = snapshot.getString("lastMessage") ?: ""
+                    val lastTime = snapshot.getString("lastTimestamp") ?: ""
+                    val senderName = snapshot.getString("lastMessageSender") ?: ""
+                    val senderEmail = snapshot.getString("lastMessageSenderEmail")?.trim()?.lowercase() ?: ""
+                    val lastServerTime = snapshot.getLong("lastServerTime") ?: 0L
+                    if (lastMsg.isNotBlank()) {
+                        onUpdate(lastMsg, lastTime, senderName, senderEmail, lastServerTime)
+                    }
+                }
+        } catch (e: Exception) {
             null
         }
     }
@@ -561,20 +792,8 @@ object FirebaseSyncManager {
         convId: String,
         onUpdate: (lastMsg: String, lastTime: String, senderName: String) -> Unit
     ): ListenerRegistration? {
-        return try {
-            firestore.collection("conversations")
-                .document(convId)
-                .addSnapshotListener { snapshot, error ->
-                    if (error != null || snapshot == null || !snapshot.exists()) return@addSnapshotListener
-                    val lastMsg = snapshot.getString("lastMessage") ?: ""
-                    val lastTime = snapshot.getString("lastTimestamp") ?: ""
-                    val senderName = snapshot.getString("lastMessageSender") ?: ""
-                    if (lastMsg.isNotBlank()) {
-                        onUpdate(lastMsg, lastTime, senderName)
-                    }
-                }
-        } catch (e: Exception) {
-            null
+        return listenConversationSummaryFull(convId) { lastMsg, lastTime, senderName, _, _ ->
+            onUpdate(lastMsg, lastTime, senderName)
         }
     }
 
